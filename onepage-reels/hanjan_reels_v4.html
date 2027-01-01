@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- 판: hanjan_reels_v3 (2027-01-01) | 글 한 번 입력 → 모든 템플릿을 PNG와 MP4로 자동 제작, 내 음악 넣기
+<!-- 판: hanjan_reels_v4 (2027-01-01) | 글 한 번 입력 → 모든 템플릿을 PNG와 MP4로 자동 제작, 내 음악·내레이션(녹음, 음성 파일) 넣기
      MP4 만들기: vendor/mediabunny-1.66.8.min.js (MPL-2.0, 원본 그대로)
      템플릿 추가 방법: TEMPLATES 목록에 { id, name, draw } 하나를 더하면 미리보기와 저장이 자동으로 생긴다. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <title>한 잔 릴스</title>
-<meta name="claude:search" content="글을 한 번 입력하면 여러 커피 디자인 템플릿(원두 라벨, 코스터, 메뉴판, 레시피 메모)의 세로 릴스 화면이 한꺼번에 만들어지는 편집기. 템플릿별로 또는 전부 1080×1920 PNG 그림이나 항목이 한 줄씩 나타나는 MP4 영상으로 저장하고, 내 음악 파일을 넣을 수 있다. 릴스 메이커, 원페이지 릴스, 카드뉴스 만들기.">
+<meta name="claude:search" content="글을 한 번 입력하면 여러 커피 디자인 템플릿(원두 라벨, 코스터, 메뉴판, 레시피 메모)의 세로 릴스 화면이 한꺼번에 만들어지는 편집기. 템플릿별로 또는 전부 1080×1920 PNG 그림이나 항목이 한 줄씩 나타나는 MP4 영상으로 저장하고, 내 음악과 내레이션(직접 녹음하거나 음성 파일)을 넣을 수 있다. 릴스 메이커, 원페이지 릴스, 카드뉴스 만들기.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Gothic+A1:wght@500;700&display=swap">
 <style>
@@ -26,6 +26,11 @@ main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);min-height
 .stage button.go{background:#ffd76a;border-color:#ffd76a}
 video{display:block;width:100%;aspect-ratio:9/16;border-radius:10px;background:#000}
 [hidden]{display:none!important}
+audio{display:block;width:100%;margin-top:10px}
+#script{white-space:pre-line;background:#f6eee7;border-radius:8px;padding:12px 14px;margin:8px 0 0;word-break:keep-all}
+.rec{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#rec.on{background:#b3201a;border-color:#b3201a;color:#fff}
+summary{cursor:pointer;font-weight:700;padding:10px 0}
 .hint{font-size:14px;margin:8px 0 0;word-break:keep-all}
 .stage button{background:#fff;border-color:#fff}
 canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:10px;background:#d2a871}
@@ -90,7 +95,13 @@ small{display:block;font-size:13px;margin-top:28px}
 <button type="button" id="nomusic" style="margin-top:10px">음악 빼기</button>
 </div>
 <p class="hint" id="sound" role="status"></p>
-<small>음악은 이 브라우저 안에서만 쓰고 저장하지 않아요. 사용 권한이 있는 음악만 넣어주세요.<br>쓰던 글은 이 브라우저에 자동으로 저장돼요. 공단 업무 자료와 개인정보는 넣지 마세요.<br>hanjan_reels_v3 · 글꼴: Black Han Sans, Gothic A1, Gaegu (OFL) · 영상: Mediabunny (MPL-2.0)</small>
+<div class="bar"><h2>내레이션</h2></div>
+<details id="readme" open><summary>읽을 글 보기</summary><p id="script"></p><p class="hint">이 순서대로 읽으면 항목이 말에 맞춰 나타나요. 글 길이로 계산해서 조금 어긋날 수 있어요.</p></details>
+<div class="rec"><button type="button" id="rec">녹음 시작</button><button type="button" id="novoice" hidden>내레이션 빼기</button></div>
+<label style="margin-top:14px">또는 음성 파일 넣기<input id="voice" type="file" accept="audio/*,.mp3,.wav,.m4a"></label>
+<audio id="heard" controls hidden></audio>
+<p class="hint" id="voiceinfo" role="status">처음 녹음할 때 마이크를 허용하면 화면이 한 번 새로고침돼요. 글은 남지만 음악은 다시 넣어야 하니 녹음을 먼저 해주세요.</p>
+<small>음악과 목소리는 이 브라우저 안에서만 쓰고 저장하지 않아요. 사용 권한이 있는 음악만 넣어주세요.<br>쓰던 글은 이 브라우저에 자동으로 저장돼요. 공단 업무 자료와 개인정보는 넣지 마세요.<br>hanjan_reels_v4 · 글꼴: Black Han Sans, Gothic A1, Gaegu (OFL) · 영상: Mediabunny (MPL-2.0)</small>
 </form>
 <section class="stage" aria-label="템플릿 미리보기">
 <div class="in">
@@ -142,7 +153,8 @@ const TF = px => `400 ${px}px "Black Han Sans", sans-serif`;
 const BF = (px, w = 700) => `${w} ${px}px "Gothic A1", sans-serif`;
 const PF = px => `700 ${px}px "Gaegu", "Gothic A1", sans-serif`;
 let g = null; // 지금 그리는 캔버스
-let MB = null, job = null, music = null; // job: 지금 만드는 작업, music: { name, pcm }
+let MB = null, job = null, music = null, voice = null, rec = null; // job: 지금 만드는 작업, music: { name, pcm }, voice: { name, pcm, from, len }, rec: 녹음 중
+const LEAD = .3, LIMIT = 30; // 목소리가 시작하는 시각, 영상 최대 길이(초)
 const codec = { video: null, audio: null };
 
 // 띄어쓰기에서 줄을 바꾸고, 한 단어가 폭보다 길면 글자에서 바꾼다.
@@ -363,13 +375,20 @@ const cards = TEMPLATES.map(tp => {
 $('count').textContent = `템플릿 ${TEMPLATES.length}개로 만든 결과`;
 
 /* ---------- 움직임: 시간 t(초)에 항목 i가 나타난 정도를 돌려준다. 미리보기와 MP4가 함께 쓴다 ---------- */
-const seconds = () => s.len || Math.min(10, Math.max(7, 4.4 + filled().length * .7));
+const seconds = () => {
+  const base = s.len || Math.min(10, Math.max(7, 4.4 + filled().length * .7));
+  return voice ? Math.max(base, Math.ceil((LEAD + voice.len + .9) * 30) / 30) : base;
+};
 function motion(t, dur) {
-  const n = filled().length, gap = n ? Math.min(.9, (dur * .62 - .6) / n) : 0;
-  return i => {
-    const at = .6 + i * gap, p = Math.min(1, Math.max(0, (t - at) / .45));
-    return 1 - (1 - p) ** 3;
-  };
+  const rows = filled(), n = rows.length, gap = n ? Math.min(.9, (dur * .62 - .6) / n) : 0;
+  let start = i => .6 + i * gap;
+  if (voice) {
+    // 제목 → 항목 → 마무리를 읽는 데 걸리는 시간을 글자 수로 나눈다.
+    const size = x => { const c = x.replace(/\s/g, '').length; return c ? c + 2 : 0; };
+    const parts = [size(s.title), ...rows.map(r => size(r.join(''))), size(s.closing)], sum = parts.reduce((a, b) => a + b, 0) || 1;
+    start = i => Math.max(.3, LEAD - .15 + voice.len * parts.slice(0, i + 1).reduce((a, b) => a + b, 0) / sum);
+  }
+  return i => 1 - (1 - Math.min(1, Math.max(0, (t - start(i)) / .45))) ** 3;
 }
 let bigCard = null, raf = 0;
 function playBig() {
@@ -407,8 +426,9 @@ function status() {
   const off = ready && !downloads;
   $('msg').textContent = notice || (off ? '여기서는 저장할 수 없어요. PC 크롬의 claude.ai에서 열어주세요.' : '');
   $('msg').classList.toggle('warn', off);
-  const off2 = saving || !!job || !downloads, made = cards.every(c => c.video);
+  const off2 = saving || !!job || !!rec || !downloads, made = cards.every(c => c.video);
   $('all').disabled = off2;
+  $('rec').disabled = !!job || saving; $('voice').disabled = !!rec;
   $('allmp4').disabled = job ? false : off2 || !codec.video;
   $('allmp4').textContent = job ? '멈추기' : made ? 'MP4 전부 저장' : 'MP4 전부 만들기';
   cards.forEach(c => {
@@ -418,7 +438,8 @@ function status() {
   });
 }
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
-function changed() { notice = ''; stale(); keep(); render(); }
+function script() { $('script').textContent = [s.title.replace(/\n/g, ' '), ...filled().map(r => r.filter(x => x.trim()).join('. ')), s.closing].filter(x => x.trim()).join('\n') || '글을 입력하면 여기에 나와요.'; }
+function changed() { notice = ''; script(); stale(); keep(); render(); }
 function step(fn) {
   past.push(copy(s)); if (past.length > 30) past.shift();
   fn(); fill(); changed();
@@ -500,14 +521,20 @@ function stale() {
 // 화면이 멈추지 않도록 잠깐 양보한다. 다른 탭에 가 있어도 느려지지 않는다.
 const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 const num = (id, lo, hi, or) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or; };
-// 음악을 영상 길이에 맞춘다. 짧으면 반복하고 끝은 부드럽게 줄인다.
+// 음악과 목소리를 영상 길이에 맞춰 합친다. 음악은 짧으면 반복하고, 목소리가 나오는 동안 작아지고, 끝에서 줄어든다.
 async function mix(dur) {
-  const ctx = new OfflineAudioContext(2, Math.round(dur * 48000), 48000), src = ctx.createBufferSource(), gain = ctx.createGain();
-  const vol = num('vol', 5, 100, 80) / 100, from = num('from', 0, 36000, 0);
-  src.buffer = music.pcm; src.loop = true;
-  gain.gain.setValueAtTime(0, 0); gain.gain.linearRampToValueAtTime(vol, .05);
-  gain.gain.setValueAtTime(vol, dur - 1); gain.gain.linearRampToValueAtTime(0, dur);
-  src.connect(gain).connect(ctx.destination); src.start(0, from % music.pcm.duration);
+  const ctx = new OfflineAudioContext(2, Math.round(dur * 48000), 48000);
+  const add = (pcm, loop) => { const src = ctx.createBufferSource(), gain = ctx.createGain(); src.buffer = pcm; src.loop = loop; src.connect(gain).connect(ctx.destination); return [src, gain.gain]; };
+  if (music) {
+    const vol = num('vol', 5, 100, 80) / 100, [src, v] = add(music.pcm, true), end = dur - 1;
+    v.setValueAtTime(0, 0); v.linearRampToValueAtTime(voice ? vol * .22 : vol, .05);
+    const back = LEAD + (voice?.len || 0) + .1;
+    if (voice) { v.setValueAtTime(vol * .22, Math.min(back, end)); if (back + .5 < end) v.linearRampToValueAtTime(vol, back + .5); }
+    const last = voice && back + .5 >= end ? vol * .22 : vol;
+    v.setValueAtTime(last, end); v.linearRampToValueAtTime(0, dur);
+    src.start(0, num('from', 0, 36000, 0) % music.pcm.duration);
+  }
+  if (voice) { const [src, v] = add(voice.pcm, false); v.value = voice.gain; src.start(LEAD, voice.from, voice.len); }
   return ctx.startRendering();
 }
 async function encode(card, mine, dur, pcm, label) {
@@ -538,7 +565,9 @@ async function make(targets) {
   notice = '영상을 준비하고 있어요.'; status();
   try {
     await fonts();
-    const dur = seconds(), pcm = music ? await mix(dur) : null;
+    const dur = seconds();
+    if (dur > LIMIT) { mine.stop = `내레이션이 길어서 영상이 ${LIMIT}초를 넘어요. ${Math.floor(LIMIT - LEAD - .9)}초 안으로 줄여주세요.`; throw mine; }
+    const pcm = music || voice ? await mix(dur) : null;
     for (const [i, c] of todo.entries()) { await encode(c, mine, dur, pcm, `${c.tp.name} (${i + 1}/${todo.length})`); status(); }
     notice = `영상 ${todo.length}개를 만들었어요. 크게 보기로 확인하고 저장을 눌러주세요.`;
   } catch (e) { notice = e === mine ? mine.stop : `영상을 만들지 못했어요. (${e?.message || '알 수 없음'})`; }
@@ -550,12 +579,72 @@ async function saveVideos(targets) {
 $('allmp4').onclick = () => job ? (job.stop = '만들기를 멈췄어요.') : cards.every(c => c.video) ? saveVideos(cards) : make(cards);
 $('len').onchange = () => { s.len = +$('len').value; changed(); };
 $('from').oninput = $('vol').oninput = () => { notice = ''; stale(); status(); };
+const poorSound = () => codec.audio && codec.audio !== 'aac' ? ' · 이 브라우저는 AAC를 못 만들어요. 인스타·아이폰에서 소리가 안 날 수 있어요.' : codec.audio ? ' · 소리 형식 AAC' : '';
 function soundInfo(msg, bad) {
-  $('sound').textContent = msg ?? (!music ? '' : `${music.name} · ${Math.round(music.pcm.duration)}초` + (codec.audio === 'aac' ? ' · 소리 형식 AAC' : ''));
-  const poor = music && codec.audio && codec.audio !== 'aac';
-  if (poor && !msg) $('sound').textContent += ' · 이 브라우저는 AAC를 못 만들어요. 인스타·아이폰에서 소리가 안 날 수 있어요.';
-  $('sound').classList.toggle('warn', !!(bad || poor)); $('musicbox').hidden = !music;
+  $('sound').textContent = msg ?? (music ? `${music.name} · ${Math.round(music.pcm.duration)}초${poorSound()}` : '');
+  $('sound').classList.toggle('warn', !!bad || (!msg && !!music && codec.audio !== 'aac')); $('musicbox').hidden = !music;
 }
+/* ---------- 내레이션 ---------- */
+let voicePick = 0, heardUrl = '';
+function voiceInfo(msg, bad) { $('voiceinfo').textContent = msg; $('voiceinfo').classList.toggle('warn', !!bad); }
+function dropVoice() {
+  voicePick++; voice = null; $('voice').value = ''; $('heard').hidden = $('novoice').hidden = true; $('heard').pause(); $('heard').removeAttribute('src');
+  if (heardUrl) URL.revokeObjectURL(heardUrl); heardUrl = ''; notice = ''; stale();
+}
+// 앞뒤의 조용한 부분을 빼고 크기를 고르게 한다. 소리가 없으면 null.
+function trim(pcm) {
+  const ch = Array.from({ length: pcm.numberOfChannels }, (_, i) => pcm.getChannelData(i)), N = pcm.length, rate = pcm.sampleRate;
+  let peak = 0; for (const c of ch) for (let i = 0; i < N; i++) { const a = Math.abs(c[i]); if (a > peak) peak = a; }
+  if (peak < .01) return null;
+  const loud = i => ch.some(c => Math.abs(c[i]) > Math.min(.02, peak * .06));
+  let a = 0, b = N - 1; while (a < b && !loud(a)) a++; while (b > a && !loud(b)) b--;
+  const from = Math.max(0, a / rate - .08), to = Math.min(N / rate, b / rate + .2);
+  return { from, len: to - from, gain: Math.min(4, .85 / peak) };
+}
+async function useVoice(blob, name) {
+  dropVoice(); const mine = voicePick; voiceInfo('목소리를 읽고 있어요.'); status();
+  try {
+    const pcm = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await blob.arrayBuffer());
+    if (mine !== voicePick) return;
+    const cut = trim(pcm);
+    if (!cut) voiceInfo('소리가 거의 안 들려요. 마이크를 확인하고 다시 해주세요.', true);
+    else {
+      voice = { name, pcm, ...cut }; stale();
+      heardUrl = URL.createObjectURL(blob); $('heard').src = heardUrl; $('heard').hidden = $('novoice').hidden = false;
+      const long = seconds() > LIMIT;
+      voiceInfo(`${name} · ${voice.len.toFixed(1)}초 · 영상 길이 ${seconds().toFixed(1)}초` + (long ? ` · ${LIMIT}초를 넘어서 영상을 만들 수 없어요. 더 짧게 해주세요.` : poorSound()), long || codec.audio !== 'aac');
+    }
+  } catch { if (mine === voicePick) voiceInfo('이 소리는 읽지 못했어요. mp3나 wav로 다시 넣어주세요.', true); }
+  $('voice').value = ''; status();
+}
+$('voice').onchange = () => { const f = $('voice').files[0]; if (f) useVoice(f, f.name); };
+$('novoice').onclick = () => { dropVoice(); voiceInfo('내레이션을 뺐어요.'); status(); };
+$('rec').onclick = async () => {
+  if (rec) { rec.stop?.(); return; }
+  const mine = rec = {}; $('rec').disabled = true; voiceInfo('마이크를 켜고 있어요.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) {
+    rec = null; status();
+    voiceInfo(e?.name === 'NotFoundError' ? '마이크를 찾지 못했어요. 연결을 확인하거나 음성 파일을 넣어주세요.'
+      : '마이크를 쓸 수 없어요. 방금 허용했다면 새로고침된 뒤 녹음 시작을 다시 눌러주세요. 안 되면 음성 파일을 넣어주세요.', true);
+    return;
+  }
+  const done = () => { clearInterval(mine.timer); stream.getTracks().forEach(x => x.stop()); rec = null; $('rec').textContent = '다시 녹음'; $('rec').classList.remove('on'); };
+  try {
+    dropVoice();
+    const mr = new MediaRecorder(stream), parts = [], t0 = performance.now(), max = Math.floor(LIMIT - LEAD - .9);
+    mr.ondataavailable = e => parts.push(e.data);
+    mr.onstop = () => { done(); useVoice(new Blob(parts, { type: mr.mimeType }), '내 녹음'); };
+    mine.stop = () => { if (mr.state !== 'inactive') mr.stop(); };
+    mr.start(); status();
+    $('rec').classList.add('on'); $('rec').textContent = '녹음 끝내기'; $('readme').open = true;
+    const show = () => { const n = Math.floor((performance.now() - t0) / 1000); voiceInfo(`녹음 중 ${n}초 (최대 ${max}초)`); if (n >= max) mine.stop(); };
+    show(); mine.timer = setInterval(show, 250);
+  } catch { done(); voiceInfo('녹음을 시작하지 못했어요. 음성 파일을 넣어주세요.', true); status(); }
+};
+if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) $('rec').hidden = true;
+
 let pick = 0;
 $('music').onchange = async () => {
   const f = $('music').files[0], mine = ++pick; if (!f) return;
@@ -571,7 +660,7 @@ $('music').onchange = async () => {
 $('nomusic').onclick = () => { pick++; music = null; $('music').value = ''; notice = ''; stale(); soundInfo(); status(); };
 $('all').onclick = () => save(cards);
 
-fill(); render();
+fill(); script(); render();
 (async () => {
   try { downloads = (await window.claude?.use('downloads')) || null; } catch { downloads = null; }
   ready = true; status();
