@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<!-- 판: hanjan_reels_v2 (2027-01-01) | 글 한 번 입력 → 모든 템플릿으로 자동 제작, 템플릿별·전체 PNG 저장
+     템플릿 추가 방법: TEMPLATES 목록에 { id, name, draw } 하나를 더하면 미리보기와 저장이 자동으로 생긴다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>한 잔 릴스</title>
+<meta name="claude:search" content="글을 한 번 입력하면 여러 커피 디자인 템플릿(원두 라벨, 코스터, 메뉴판, 레시피 메모)의 세로 릴스 화면이 한꺼번에 만들어지는 편집기. 템플릿별로 또는 전부 1080×1920 PNG로 저장한다. 릴스 메이커, 원페이지 릴스, 카드뉴스 만들기.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Gothic+A1:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:#2a1710;font:500 16px/1.55 "Gothic A1",sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);min-height:100vh}
+.stage{background:#2a1710;color:#fff;padding:28px 24px 48px}
+.in{position:sticky;top:28px}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.top h2{font-size:20px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:24px 18px;margin-top:18px}
+#cards h3{font-size:16px;margin:10px 0 8px}
+#cards div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cards button{padding:0 6px}
+.stage button{background:#fff;border-color:#fff}
+canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:10px;background:#d2a871}
+dialog{border:0;border-radius:14px;padding:14px;background:#2a1710;width:min(94vw,calc((100vh - 110px)*.5625 + 28px))}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog button{width:100%;margin-top:12px;background:#fff}
+.msg{margin:10px 0 0;font-weight:700;min-height:1.5em;word-break:keep-all}
+form{padding:28px 24px 56px}
+h1{font:400 38px/1.05 "Black Han Sans",sans-serif;margin:0 0 20px}
+h2{font-size:18px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:28px 0 10px}
+.bar div{display:flex;flex-wrap:wrap;gap:8px}
+label{display:block;font-weight:700;font-size:15px}
+input,textarea{display:block;width:100%;font:500 16px/1.45 "Gothic A1",sans-serif;color:#2a1710;background:#fff;border:2px solid #b39a8a;border-radius:8px;padding:10px 12px;min-height:46px;margin-top:4px}
+textarea{resize:vertical;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+button{font:700 16px/1.2 "Gothic A1",sans-serif;min-height:44px;padding:10px 16px;border:2px solid #2a1710;border-radius:8px;background:#fff;color:#2a1710;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+:is(button,input,textarea,.sw input):focus-visible{outline:3px solid #b3201a;outline-offset:2px}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}
+.sw label{position:relative;cursor:pointer;text-align:center}
+.sw input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+.sw i{display:block;height:52px;border-radius:8px;border:2px solid #b39a8a;margin-bottom:4px}
+.sw input:checked+i{box-shadow:0 0 0 3px #fff,0 0 0 6px #2a1710}
+.sw input:focus-visible+i{outline:3px solid #b3201a;outline-offset:7px}
+#items{list-style:none;margin:0;padding:0}
+#items li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:2px solid #e3d6cb}
+#items b{font:400 28px/1 "Black Han Sans",sans-serif;color:#b3201a}
+#items .f{display:grid;gap:2px}
+#items .f input:first-child{font-weight:700}
+#items .c{display:grid;grid-template-columns:44px 44px;gap:6px}
+#items .c button{padding:0}
+#items .c .x{grid-column:span 2}
+.warn{color:#a3160f}
+.stage .warn{color:#ffc2b5}
+#cards .warn{margin:8px 0 0;font-size:14px;font-weight:700}
+small{display:block;font-size:13px;margin-top:28px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.stage{padding:20px 16px}.in{position:static}#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}#cards div{grid-template-columns:1fr}#items .c{grid-template-columns:44px}#items .c .x{grid-column:auto}}
+</style>
+</head>
+<body>
+<main>
+<form id="form" autocomplete="off">
+<h1>한 잔 릴스</h1>
+<label>제목 (두 줄까지)<textarea id="title" rows="2"></textarea></label>
+<div class="two">
+<label>작은 이름표<input id="tag"></label>
+<label>계정 이름<input id="account" placeholder="@아이디"></label>
+</div>
+<div class="bar"><h2>항목</h2><div><button type="button" id="undo" disabled>되돌리기</button><button type="button" id="clear">새로 쓰기</button><button type="button" id="sample">예시 넣기</button></div></div>
+<ol id="items"></ol>
+<button type="button" id="add">항목 추가</button>
+<div class="bar"><h2>마무리</h2></div>
+<label>마지막 한 줄<input id="closing"></label>
+<div class="bar"><h2>색</h2></div>
+<fieldset class="sw" id="colors" aria-label="색"></fieldset>
+<small>쓰던 글은 이 브라우저에 자동으로 저장돼요. 공단 업무 자료와 개인정보는 넣지 마세요.<br>hanjan_reels_v2 · 글꼴: Black Han Sans, Gothic A1, Gaegu (OFL)</small>
+</form>
+<section class="stage" aria-label="템플릿 미리보기">
+<div class="in">
+<div class="top"><h2 id="count"></h2><button id="all" type="button" disabled>전부 저장하기</button></div>
+<p class="msg" id="msg" role="status"></p>
+<div id="cards"></div>
+</div>
+</section>
+</main>
+<dialog id="big" aria-label="크게 보기"><canvas id="bigcv" width="1080" height="1920"></canvas><button type="button" id="close">닫기</button></dialog>
+<script type="module">
+const $ = id => document.getElementById(id);
+const KEY = 'hanjan-reels', MAX = 8, FIELDS = ['title', 'tag', 'account', 'closing'];
+const W = 1080, H = 1920;
+const COLORS = {
+  kraft: { name: '크라프트', bag: '#d2a871', dark: '#b98c54', main: '#b3201a', tint: '#f6e6d3', on: '#2a1710', num: '#8f1510' },
+  roast: { name: '다크로스트', bag: '#4a2c20', dark: '#331c13', main: '#0f6664', tint: '#dcecea', on: '#fff', num: '#a9d3d0' },
+  milk: { name: '우유', bag: '#bcd3ee', dark: '#98b6da', main: '#1b489b', tint: '#e4edf9', on: '#2a1710', num: '#1b489b' },
+  matcha: { name: '말차', bag: '#9db467', dark: '#7f9749', main: '#2e4a24', tint: '#e8f0d8', on: '#2a1710', num: '#2e4a24' }
+};
+const INK = '#2a1710';
+const SAMPLE = {
+  title: '집 라떼가\n싱거운 이유', tag: '홈카페 노트', account: '@내계정', closing: '다음 라떼 전에 꺼내 보게 저장!', color: 'kraft',
+  items: [
+    ['우유가 너무 많아요', '에스프레소 30ml에 우유 150ml부터'],
+    ['원두를 굵게 갈았어요', '분쇄도를 한 단계만 더 곱게'],
+    ['추출이 너무 빨라요', '25~30초를 기준으로 맞춰보기'],
+    ['우유가 너무 뜨거워요', '60~65도에서 멈추면 단맛이 살아요'],
+    ['잔이 차가워요', '뜨거운 물로 잔을 먼저 데우기']
+  ]
+};
+const copy = o => JSON.parse(JSON.stringify(o));
+const str = v => typeof v === 'string' ? v : '';
+// 저장된 값이 깨져 있어도 화면이 열리도록 모양을 맞춘다.
+function clean(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return null;
+  const s = { color: Object.hasOwn(COLORS, o.color) ? o.color : 'kraft' };
+  FIELDS.forEach(k => s[k] = str(o[k]));
+  s.items = o.items.slice(0, MAX).map(r => [str(r?.[0]), str(r?.[1])]);
+  return s;
+}
+function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
+let s = clean(window.claude?.hot?.data?.s) || load() || copy(SAMPLE);
+let past = [], downloads = null, ready = false, notice = '', saving = false;
+window.claude?.hot?.snapshot?.(() => ({ s }));
+
+/* ---------- 그리기: 미리보기와 저장이 같은 함수를 쓴다 ---------- */
+const TF = px => `400 ${px}px "Black Han Sans", sans-serif`;
+const BF = (px, w = 700) => `${w} ${px}px "Gothic A1", sans-serif`;
+const PF = px => `700 ${px}px "Gaegu", "Gothic A1", sans-serif`;
+let g = null; // 지금 그리는 캔버스
+
+// 띄어쓰기에서 줄을 바꾸고, 한 단어가 폭보다 길면 글자에서 바꾼다.
+function wrap(text, font, width) {
+  g.font = font;
+  const out = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.trim().split(/\s+/)) {
+      const next = line ? line + ' ' + word : word;
+      if (g.measureText(next).width <= width) { line = next; continue; }
+      if (line) out.push(line);
+      line = '';
+      for (const ch of word) {
+        if (line && g.measureText(line + ch).width > width) { out.push(line); line = ''; }
+        line += ch;
+      }
+    }
+    if (line) out.push(line);
+  }
+  return out;
+}
+// 글자 크기를 줄여가며 max줄 안에 넣는다.
+function fit(text, font, width, from, to, max) {
+  for (let px = from; ; px -= 2) {
+    const lines = wrap(text, font(px), width);
+    if (lines.length <= max || px <= to) return { px, lines: lines.slice(0, max), ok: lines.length <= max };
+  }
+}
+function bean(x, y, r, angle, fill, line) {
+  g.save(); g.translate(x, y); g.rotate(angle);
+  g.fillStyle = fill; g.beginPath(); g.ellipse(0, 0, r, r * .68, 0, 0, 7); g.fill();
+  g.strokeStyle = line; g.lineWidth = r * .1; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-r * .82, 0); g.bezierCurveTo(-r * .3, -r * .36, r * .3, r * .36, r * .82, 0); g.stroke();
+  g.restore();
+}
+function text(t, x, y, font, color, align = 'left') {
+  g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y);
+}
+
+const filled = () => s.items.filter(r => r[0].trim() || r[1].trim());
+function paint(color, x, y, w, h) { g.fillStyle = color; g.fillRect(x, y, w, h); }
+function circle(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+
+// 제목·한 줄 글: 칸에 맞춰 줄이고 차지한 높이를 돌려준다.
+function block(t, o, bad, warn) {
+  if (!t.trim()) return 0;
+  const f = fit(t, o.font, o.w, o.from, o.to, o.max), lh = f.px * (o.lh || 1.14);
+  if (!f.ok) bad.push(warn);
+  const h = f.lines.length * lh, y = o.y - (o.mid ? h / 2 : 0);
+  if (!o.dry) f.lines.forEach((l, i) => text(l, o.x, y + (i + .5) * lh, o.font(f.px), o.color, o.align));
+  return h;
+}
+// 항목 목록: 모든 템플릿이 함께 쓴다. 칸에 다 들어갈 때까지 글자를 줄인다.
+// show(i)는 i번 항목이 나타난 정도(0~1)로, 다음 단계의 영상에서 쓴다.
+function list(o, show, bad) {
+  const rows = filled(), font = o.font || BF, sub = o.sub || (px => BF(px, 500));
+  const left = o.mark === 'right' ? 0 : 104, TX = o.x + left, TW = o.w - 104;
+  let k = 1.35, rs, need;
+  for (; ; k -= .02) {
+    rs = rows.map(([h, d]) => {
+      const hl = h.trim() ? wrap(h, font(54 * k), TW) : [], dl = d.trim() ? wrap(d, sub(38 * k), TW) : [];
+      return { hl, dl, h: hl.length * 54 * k * 1.25 + dl.length * 38 * k * 1.35 };
+    });
+    need = rs.reduce((n, r) => n + r.h + 28, 0);
+    if (need <= o.h || k <= .66) break;
+  }
+  if (need > o.h) bad.push('항목 글이 많아서 다 안 들어가요. 글이나 항목 수를 줄여주세요.');
+  const gap = rows.length ? Math.min(130, Math.max(28, (o.h - need) / rows.length + 28)) : 0;
+  let y = o.y + Math.max(0, (o.h - need - (gap - 28) * rows.length) / 2);
+  g.save(); g.beginPath(); g.rect(o.x - 40, o.y - 14, o.w + 80, o.h + 28); g.clip();
+  rs.forEach((r, i) => {
+    const a = show(i);
+    g.globalAlpha = a; g.save(); g.translate(0, (1 - a) * 40);
+    if (i && o.line) paint(o.line, o.x, y - 2, o.w, 4);
+    let ty = y + gap / 2; const size = 84 * Math.min(1.1, Math.max(k, .8)), first = ty + 54 * k * .625;
+    if (o.mark === 'check') {
+      const b = 52 * Math.max(k, .8), bx = o.x + 12, by = (r.hl.length ? first : ty + 38 * k * .675) - b / 2;
+      g.strokeStyle = o.ink; g.lineWidth = 5; g.beginPath(); g.roundRect(bx, by, b, b, 8); g.stroke();
+      g.strokeStyle = o.num; g.lineWidth = 11; g.lineCap = g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(bx + b * .2, by + b * .5); g.lineTo(bx + b * .45, by + b * .78); g.lineTo(bx + b * 1.08, by - b * .08); g.stroke();
+    } else if (o.mark === 'right') {
+      const last = r.hl.length ? ty + (r.hl.length - .375) * 54 * k * 1.25 : ty + 38 * k * .675;
+      const yy = r.hl.length ? ty + (r.hl.length - .5) * 54 * k * 1.25 : last;
+      text(String(i + 1), o.x + o.w, yy, TF(size * .8), o.num, 'right');
+      if (r.hl.length) {
+        g.font = font(54 * k);
+        const from = TX + g.measureText(r.hl.at(-1)).width + 24;
+        g.fillStyle = o.num;
+        for (let x = o.x + o.w - 76; x > from; x -= 22) { g.beginPath(); g.arc(x, yy + 12 * k, 3.5, 0, 7); g.fill(); }
+      }
+    } else text(String(i + 1), o.x + 34, ty + r.h / 2, TF(size), o.num, 'center');
+    for (const l of r.hl) { text(l, TX, ty + 54 * k * .625, font(54 * k), o.ink); ty += 54 * k * 1.25; }
+    for (const l of r.dl) { text(l, TX, ty + 38 * k * .675, sub(38 * k), o.ink2 || o.ink); ty += 38 * k * 1.35; }
+    g.restore(); y += r.h + gap;
+  });
+  g.restore(); g.globalAlpha = 1;
+}
+const W1 = '제목이 두 줄을 넘어요. 조금 줄여주세요.', W2 = '마지막 한 줄이 너무 길어요.', W3 = '이름표나 계정 이름이 너무 길어요.';
+// 이름표는 왼쪽, 계정은 오른쪽. 글이 있으면 true.
+function meta(x, y, w, color, bad, font = BF, size = 36) {
+  const a = s.tag.trim(), b = s.account.trim(), half = a && b ? w / 2 - 16 : w;
+  if (a) block(a, { x, y, w: half, font, from: size, to: 22, max: 1, color, mid: 1 }, bad, W3);
+  if (b) block(b, { x: a ? x + w : x, y, w: half, font, from: size, to: 22, max: 1, color, mid: 1, align: a ? 'right' : 'left' }, bad, W3);
+  return !!(a || b);
+}
+
+/* ---------- 템플릿: 같은 글(s)과 색(c)을 받아 각자 그린다. 중요한 글은 세로 190~1580 안에 둔다 ---------- */
+const TEMPLATES = [
+  { id: 'label', name: '원두 라벨', draw(c, show, bad) {
+    const X = 70, Y = 190, LW = 940, BOT = 1580, PX = 132, PW = 816;
+    paint(c.bag, 0, 0, W, H); paint(c.dark, 0, 0, 26, H); paint(c.dark, W - 26, 0, 26, H); paint(c.dark, 0, 0, W, 118);
+    for (let y = 22; y < 110; y += 20) paint(c.bag, 0, y, W, 5);
+    bean(300, 1752, 92, -.5, c.dark, c.bag); bean(470, 1800, 74, .5, c.dark, c.bag); bean(160, 1846, 66, .9, c.dark, c.bag);
+    g.strokeStyle = c.dark; g.lineWidth = 10; g.beginPath(); g.arc(850, 1760, 62, 0, 7); g.stroke();
+    [[-22, -14], [22, -14], [0, 24]].forEach(([x, y]) => circle(850 + x, 1760 + y, 9, c.dark));
+    const title = { x: PX, w: PW, font: TF, from: 132, to: 60, max: 2, color: '#fff' };
+    const foot = { x: W / 2, w: PW, font: BF, from: 46, to: 32, max: 2, color: INK, align: 'center', lh: 1.3 };
+    const hasMeta = s.tag.trim() || s.account.trim();
+    const headH = 96 + (hasMeta ? 84 : 0) + block(s.title, { ...title, dry: 1 }, [], ''), fh = block(s.closing, { ...foot, dry: 1 }, [], ''), footH = fh ? fh + 56 : 0;
+    g.save(); g.beginPath(); g.roundRect(X, Y, LW, BOT - Y, 34); g.fillStyle = '#fff'; g.fill(); g.clip();
+    paint(c.main, X, Y, LW, headH); paint(c.tint, X, BOT - footH, LW, footH); g.restore();
+    if (meta(PX, Y + 72, PW, '#fff', bad)) paint('#fff', PX, Y + 106, PW, 3);
+    block(s.title, { ...title, y: Y + 52 + (hasMeta ? 84 : 0) }, bad, W1);
+    list({ x: PX, y: Y + headH + 18, w: PW, h: BOT - footH - Y - headH - 36, num: c.main, ink: INK, line: c.tint }, show, bad);
+    block(s.closing, { ...foot, y: BOT - footH + 28 }, bad, W2);
+  } },
+  { id: 'coaster', name: '코스터', draw(c, show, bad) {
+    paint(c.bag, 0, 0, W, H);
+    // 컵 자국
+    g.strokeStyle = c.dark; g.lineWidth = 26; g.beginPath(); g.arc(980, 1800, 230, 0, 7); g.stroke();
+    g.lineWidth = 7; g.beginPath(); g.arc(980, 1800, 262, 0, 7); g.stroke();
+    // 물결 테두리 코스터
+    const CX = W / 2, CY = 486, R = 322;
+    // 항목이 많으면 코스터를 줄여 글 자리를 넓힌다.
+    const n = filled().length, q = n <= 3 ? 1 : n <= 5 ? .84 : n <= 6 ? .7 : .6;
+    g.save(); g.translate(CX, 153); g.scale(q, q); g.translate(-CX, -153);
+    for (const [dy, r, col] of [[14, R, c.dark], [0, R, '#fff']]) {
+      g.fillStyle = col; g.beginPath();
+      for (let a = 0; a < 6.2832; a += .01) { const q = r + 11 * Math.cos(a * 28); g.lineTo(CX + q * Math.cos(a), CY + dy + q * Math.sin(a)); }
+      g.fill();
+    }
+    g.strokeStyle = c.main; g.lineWidth = 9; g.beginPath(); g.arc(CX, CY, 284, 0, 7); g.stroke();
+    block(s.tag, { x: CX, y: CY - 176, w: 330, font: BF, from: 38, to: 22, max: 1, color: INK, align: 'center', mid: 1 }, bad, W3);
+    const three = !fit(s.title, TF, 500, 124, 76, 2).ok;
+    block(s.title, { x: CX, y: CY, w: three ? 470 : 500, font: TF, from: three ? 84 : 124, to: 50, max: three ? 3 : 2, color: c.main, align: 'center', mid: 1 }, bad, '제목이 코스터에 다 안 들어가요. 조금 줄여주세요.');
+    block(s.account, { x: CX, y: CY + 176, w: 330, font: BF, from: 34, to: 22, max: 1, color: INK, align: 'center', mid: 1 }, bad, W3);
+    g.restore();
+    const top = 153 + 333 * 2 * q + 38;
+    const foot = { x: CX, w: 800, font: BF, from: 46, to: 32, max: 2, color: '#fff', align: 'center', lh: 1.3 };
+    const fh = block(s.closing, { ...foot, dry: 1 }, [], ''), footH = fh ? fh + 44 : 0;
+    if (footH) { g.fillStyle = c.main; g.beginPath(); g.roundRect(100, 1580 - footH, 880, footH, 50); g.fill(); }
+    block(s.closing, { ...foot, y: 1580 - footH + 22 }, bad, W2);
+    list({ x: 110, y: top, w: 860, h: 1580 - footH - 24 - top, num: c.num, ink: c.on }, show, bad);
+  } },
+  { id: 'menu', name: '메뉴판', draw(c, show, bad) {
+    paint(c.main, 0, 0, W, H);
+    for (const x of [250, 830]) paint('#fff', x - 5, 0, 10, 120);
+    g.fillStyle = INK; g.beginPath(); g.roundRect(56, 110, 968, 1500, 24); g.fill();
+    for (const x of [250, 830]) circle(x, 146, 15, '#fff');
+    g.strokeStyle = c.tint; g.lineWidth = 4; g.beginPath(); g.roundRect(86, 186, 908, 1394, 10); g.stroke();
+    // 아래쪽 잔 그림
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(440, 1726, 180, 124, [8, 8, 62, 62]); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 18; g.beginPath(); g.arc(624, 1774, 32, -1.4, 1.5); g.stroke();
+    g.beginPath(); g.roundRect(396, 1864, 280, 14, 7); g.fill();
+    let y = 226;
+    if (meta(140, y + 24, 800, c.tint, bad)) y += 74;
+    const h = block(s.title, { x: W / 2, y: y + 8, w: 800, font: TF, from: 120, to: 58, max: 2, color: '#fff', align: 'center' }, bad, W1);
+    y += h + 34;
+    paint(c.tint, 140, y, 800, 4); paint(c.tint, 140, y + 12, 800, 4); y += 34;
+    const foot = { x: W / 2, w: 800, font: BF, from: 44, to: 32, max: 2, color: INK, align: 'center', lh: 1.3 };
+    const fh = block(s.closing, { ...foot, dry: 1 }, [], ''), footH = fh ? fh + 40 : 0;
+    if (footH) paint(c.tint, 86, 1580 - footH, 908, footH);
+    block(s.closing, { ...foot, y: 1580 - footH + 20 }, bad, W2);
+    list({ x: 140, y, w: 800, h: 1580 - footH - 20 - y, num: c.tint, ink: '#fff', mark: 'right' }, show, bad);
+  } },
+  { id: 'memo', name: '레시피 메모', draw(c, show, bad) {
+    paint(c.tint, 0, 0, W, H);
+    for (let x = 0; x < W; x += 108) paint('#fff', x, 0, 54, H);
+    g.save(); g.translate(W / 2, 900); g.rotate(-.014); g.translate(-W / 2, -900);
+    paint(c.dark, 84, 182, 940, 1440); paint('#fffef8', 66, 166, 940, 1440);
+    for (let y = 560; y < 1590; y += 62) paint(c.tint, 66, y, 940, 3);
+    g.save(); g.translate(W / 2, 168); g.rotate(.03); g.globalAlpha = .9; paint(c.main, -150, -38, 300, 76); g.restore();
+    const PX = 128, PW = 824; let y = 232;
+    if (meta(PX, y + 28, PW, INK, bad, PF, 44)) y += 74;
+    const o = { x: PX, w: PW, font: PF, from: 142, to: 66, max: 2, color: INK, lh: 1.02 };
+    const f = fit(s.title, PF, PW, o.from, o.to, 2), h = block(s.title, { ...o, dry: 1 }, [], '');
+    if (h) f.lines.forEach((l, i) => { g.font = PF(f.px); paint(c.bag === '#4a2c20' ? '#a9d3d0' : c.bag, PX - 10, y + (i + .55) * f.px * 1.02, g.measureText(l).width + 20, f.px * .36); });
+    block(s.title, { ...o, y }, bad, W1);
+    y += h + 30;
+    const foot = { x: W / 2, w: PW, font: PF, from: 60, to: 40, max: 2, color: c.main, align: 'center', lh: 1.1 };
+    const fh = block(s.closing, { ...foot, dry: 1 }, [], ''), footH = fh ? fh + 40 : 0;
+    block(s.closing, { ...foot, y: 1580 - footH + 14 }, bad, W2);
+    list({ x: PX, y, w: PW, h: 1580 - footH - 10 - y, num: c.main, ink: INK, mark: 'check', font: px => PF(px * 1.18), sub: px => PF(px * 1.12) }, show, bad);
+    g.restore();
+  } }
+];
+function drawTemplate(tp, ctx, show = () => 1) {
+  g = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.setLineDash([]);
+  const bad = []; tp.draw(COLORS[s.color], show, bad); return [...new Set(bad)];
+}
+
+/* ---------- 화면 ---------- */
+let turn = 0;
+const allText = () => [s.title, s.tag, s.account, s.closing, ...s.items.flat(), '0123456789'].join('');
+const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+const cards = TEMPLATES.map(tp => {
+  const el = document.createElement('article'), cv = document.createElement('canvas'), h = document.createElement('h3');
+  const row = document.createElement('div'), warn = document.createElement('p');
+  cv.width = W; cv.height = H; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', tp.name + ' 미리보기');
+  h.textContent = tp.name; warn.className = 'warn';
+  const card = { tp, cv, warn, ctx: cv.getContext('2d', { alpha: false }) };
+  card.save = btn('저장', tp.name + ' PNG 저장', true, () => save([card]));
+  row.append(btn('크게 보기', tp.name + ' 크게 보기', false, () => {
+    drawTemplate(tp, $('bigcv').getContext('2d', { alpha: false })); $('bigcv').setAttribute('role', 'img'); $('bigcv').setAttribute('aria-label', tp.name); $('big').showModal();
+  }), card.save);
+  el.append(cv, h, row, warn); $('cards').append(el); return card;
+});
+$('count').textContent = `템플릿 ${TEMPLATES.length}개로 만든 결과`;
+$('close').onclick = () => $('big').close();
+function drawAll() { for (const c of cards) c.warn.textContent = drawTemplate(c.tp, c.ctx).join(' '); }
+async function render() {
+  const mine = ++turn;
+  await new Promise(r => setTimeout(r));
+  if (mine !== turn) return;
+  drawAll(); status();
+  // 새로 쓴 글자의 글꼴을 받은 뒤 한 번 더 그린다.
+  await fonts(); if (mine === turn) drawAll();
+}
+const fonts = () => wait(Promise.all([TF(80), PF(80), BF(40), BF(40, 500)].map(f => document.fonts.load(f, allText()))).catch(() => {}), 6000);
+function status() {
+  const off = ready && !downloads;
+  $('msg').textContent = notice || (off ? '여기서는 저장할 수 없어요. PC 크롬의 claude.ai에서 열어주세요.' : '');
+  $('msg').classList.toggle('warn', off);
+  $('all').disabled = saving || !downloads; cards.forEach(c => c.save.disabled = saving || !downloads);
+}
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
+function changed() { notice = ''; keep(); render(); }
+function step(fn) {
+  past.push(copy(s)); if (past.length > 30) past.shift();
+  fn(); fill(); changed();
+}
+function btn(label, name, off, fn, cls = '') {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label; b.disabled = off; b.onclick = fn; b.className = cls;
+  b.setAttribute('aria-label', name); return b;
+}
+function fill() {
+  FIELDS.forEach(k => $(k).value = s[k]);
+  $('items').replaceChildren(...s.items.map((row, i) => {
+    const li = document.createElement('li'), n = document.createElement('b'), f = document.createElement('div'), c = document.createElement('div');
+    n.textContent = i + 1; f.className = 'f'; c.className = 'c';
+    ['항목 제목', '설명 (비워도 돼요)'].forEach((ph, j) => {
+      const e = document.createElement('input');
+      e.id = `item-${i}-${j}`; e.value = row[j]; e.placeholder = ph; e.setAttribute('aria-label', `${i + 1}번 ${j ? '설명' : '제목'}`);
+      e.oninput = () => { row[j] = e.value; changed(); };
+      f.append(e);
+    });
+    const move = d => step(() => s.items.splice(i + d, 0, s.items.splice(i, 1)[0]));
+    c.append(btn('↑', `${i + 1}번 위로`, !i, () => move(-1)), btn('↓', `${i + 1}번 아래로`, i === s.items.length - 1, () => move(1)),
+      btn('삭제', `${i + 1}번 삭제`, false, () => step(() => s.items.splice(i, 1)), 'x'));
+    li.append(n, f, c); return li;
+  }));
+  $('add').disabled = s.items.length >= MAX;
+  $('add').textContent = s.items.length >= MAX ? `항목은 ${MAX}개까지예요` : '항목 추가';
+  $('undo').disabled = !past.length;
+  document.querySelectorAll('#colors input').forEach(e => e.checked = e.value === s.color);
+}
+for (const [k, c] of Object.entries(COLORS)) {
+  const l = document.createElement('label'), e = document.createElement('input'), i = document.createElement('i');
+  e.type = 'radio'; e.name = 'color'; e.value = k; e.id = 'color-' + k;
+  e.onchange = () => { s.color = k; changed(); };
+  i.style.background = `linear-gradient(90deg, ${c.bag} 60%, ${c.main} 60%)`;
+  l.append(e, i, c.name); $('colors').append(l);
+}
+FIELDS.forEach(k => $(k).oninput = () => { s[k] = $(k).value; changed(); });
+$('form').onsubmit = e => e.preventDefault();
+$('add').onclick = () => { step(() => s.items.push(['', ''])); $(`item-${s.items.length - 1}-0`).focus(); };
+$('clear').onclick = () => { step(() => { s.title = s.closing = ''; s.items = Array.from({ length: 5 }, () => ['', '']); }); $('title').focus(); };
+$('sample').onclick = () => step(() => { const { account, color } = s; s = copy(SAMPLE); s.color = color; if (account.trim()) s.account = account; });
+$('undo').onclick = () => { s = past.pop(); fill(); changed(); };
+
+async function save(targets) {
+  saving = true; let done = 0;
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  notice = '저장할 그림을 만들고 있어요.'; status();
+  try {
+    await fonts(); drawAll();
+    // 저장하는 동안 글을 고쳐도 한 묶음의 내용이 섞이지 않도록 그림부터 모두 만든다.
+    const files = await Promise.all(targets.map(async c => ({ name: c.tp.name, blob: await new Promise(r => c.cv.toBlob(r, 'image/png')) })));
+    for (const f of files) {
+      if (!f.blob) throw new Error('그림을 만들지 못했어요.');
+      notice = `${f.name} (${done + 1}/${files.length}): 확인 창이 뜨면 저장을 눌러주세요.`; status();
+      await downloads.save({ filename: `${f.name.replace(/\s/g, '')}-${stamp}.png`, data: f.blob }); done++;
+    }
+    notice = `${done}장 저장을 보냈어요. 다운로드 폴더를 확인해주세요.`;
+  } catch (e) {
+    const sent = done ? ` ${done}장은 이미 보냈어요.` : '';
+    notice = (e?.code === 'declined' ? '저장을 멈췄어요.' : `저장하지 못했어요. (${e?.code || e?.message || '알 수 없음'})`) + sent;
+  }
+  saving = false; status();
+}
+$('all').onclick = () => save(cards);
+
+fill(); render();
+(async () => {
+  try { downloads = (await window.claude?.use('downloads')) || null; } catch { downloads = null; }
+  ready = true; status();
+})();
+</script>
+</body>
+</html>
