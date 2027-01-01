@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<!-- 판: hanjan_reels_v2 (2027-01-01) | 글 한 번 입력 → 모든 템플릿으로 자동 제작, 템플릿별·전체 PNG 저장
+<!-- 판: hanjan_reels_v3 (2027-01-01) | 글 한 번 입력 → 모든 템플릿을 PNG와 MP4로 자동 제작, 내 음악 넣기
+     MP4 만들기: vendor/mediabunny-1.66.8.min.js (MPL-2.0, 원본 그대로)
      템플릿 추가 방법: TEMPLATES 목록에 { id, name, draw } 하나를 더하면 미리보기와 저장이 자동으로 생긴다. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <title>한 잔 릴스</title>
-<meta name="claude:search" content="글을 한 번 입력하면 여러 커피 디자인 템플릿(원두 라벨, 코스터, 메뉴판, 레시피 메모)의 세로 릴스 화면이 한꺼번에 만들어지는 편집기. 템플릿별로 또는 전부 1080×1920 PNG로 저장한다. 릴스 메이커, 원페이지 릴스, 카드뉴스 만들기.">
+<meta name="claude:search" content="글을 한 번 입력하면 여러 커피 디자인 템플릿(원두 라벨, 코스터, 메뉴판, 레시피 메모)의 세로 릴스 화면이 한꺼번에 만들어지는 편집기. 템플릿별로 또는 전부 1080×1920 PNG 그림이나 항목이 한 줄씩 나타나는 MP4 영상으로 저장하고, 내 음악 파일을 넣을 수 있다. 릴스 메이커, 원페이지 릴스, 카드뉴스 만들기.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Gothic+A1:wght@500;700&display=swap">
 <style>
@@ -20,9 +21,15 @@ main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);min-height
 #cards h3{font-size:16px;margin:10px 0 8px}
 #cards div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cards button{padding:0 6px}
+#cards .wide{grid-column:1/-1}
+.top div{display:flex;flex-wrap:wrap;gap:8px}
+.stage button.go{background:#ffd76a;border-color:#ffd76a}
+video{display:block;width:100%;aspect-ratio:9/16;border-radius:10px;background:#000}
+[hidden]{display:none!important}
+.hint{font-size:14px;margin:8px 0 0;word-break:keep-all}
 .stage button{background:#fff;border-color:#fff}
 canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:10px;background:#d2a871}
-dialog{border:0;border-radius:14px;padding:14px;background:#2a1710;width:min(94vw,calc((100vh - 110px)*.5625 + 28px))}
+dialog{border:0;border-radius:14px;padding:14px;background:#2a1710;width:min(94vw,calc((100vh - 190px)*.5625 + 28px))}
 dialog::backdrop{background:rgba(0,0,0,.75)}
 dialog button{width:100%;margin-top:12px;background:#fff}
 .msg{margin:10px 0 0;font-weight:700;min-height:1.5em;word-break:keep-all}
@@ -32,12 +39,12 @@ h2{font-size:18px;margin:0}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:28px 0 10px}
 .bar div{display:flex;flex-wrap:wrap;gap:8px}
 label{display:block;font-weight:700;font-size:15px}
-input,textarea{display:block;width:100%;font:500 16px/1.45 "Gothic A1",sans-serif;color:#2a1710;background:#fff;border:2px solid #b39a8a;border-radius:8px;padding:10px 12px;min-height:46px;margin-top:4px}
+input,textarea,select{display:block;width:100%;font:500 16px/1.45 "Gothic A1",sans-serif;color:#2a1710;background:#fff;border:2px solid #b39a8a;border-radius:8px;padding:10px 12px;min-height:46px;margin-top:4px}
 textarea{resize:vertical;font-weight:700}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 button{font:700 16px/1.2 "Gothic A1",sans-serif;min-height:44px;padding:10px 16px;border:2px solid #2a1710;border-radius:8px;background:#fff;color:#2a1710;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
-:is(button,input,textarea,.sw input):focus-visible{outline:3px solid #b3201a;outline-offset:2px}
+:is(button,input,textarea,select,video,.sw input):focus-visible{outline:3px solid #b3201a;outline-offset:2px}
 .sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}
 .sw label{position:relative;cursor:pointer;text-align:center}
 .sw input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
@@ -75,17 +82,25 @@ small{display:block;font-size:13px;margin-top:28px}
 <label>마지막 한 줄<input id="closing"></label>
 <div class="bar"><h2>색</h2></div>
 <fieldset class="sw" id="colors" aria-label="색"></fieldset>
-<small>쓰던 글은 이 브라우저에 자동으로 저장돼요. 공단 업무 자료와 개인정보는 넣지 마세요.<br>hanjan_reels_v2 · 글꼴: Black Han Sans, Gothic A1, Gaegu (OFL)</small>
+<div class="bar"><h2>영상</h2></div>
+<label>영상 길이<select id="len"><option value="0">자동 (항목 수에 맞춤)</option><option value="7">7초</option><option value="10">10초</option><option value="15">15초</option></select></label>
+<label style="margin-top:14px">내 음악 (없으면 소리 없이 만들어요)<input id="music" type="file" accept="audio/*,.mp3,.wav,.m4a"></label>
+<div id="musicbox" hidden>
+<div class="two"><label>시작 위치 (초)<input id="from" type="number" min="0" step="1" value="0" inputmode="numeric"></label><label>음악 크기 (%)<input id="vol" type="number" min="5" max="100" step="5" value="80" inputmode="numeric"></label></div>
+<button type="button" id="nomusic" style="margin-top:10px">음악 빼기</button>
+</div>
+<p class="hint" id="sound" role="status"></p>
+<small>음악은 이 브라우저 안에서만 쓰고 저장하지 않아요. 사용 권한이 있는 음악만 넣어주세요.<br>쓰던 글은 이 브라우저에 자동으로 저장돼요. 공단 업무 자료와 개인정보는 넣지 마세요.<br>hanjan_reels_v3 · 글꼴: Black Han Sans, Gothic A1, Gaegu (OFL) · 영상: Mediabunny (MPL-2.0)</small>
 </form>
 <section class="stage" aria-label="템플릿 미리보기">
 <div class="in">
-<div class="top"><h2 id="count"></h2><button id="all" type="button" disabled>전부 저장하기</button></div>
+<div class="top"><h2 id="count"></h2><div><button id="all" type="button" disabled>PNG 전부 저장</button><button id="allmp4" class="go" type="button" disabled>MP4 전부 만들기</button></div></div>
 <p class="msg" id="msg" role="status"></p>
 <div id="cards"></div>
 </div>
 </section>
 </main>
-<dialog id="big" aria-label="크게 보기"><canvas id="bigcv" width="1080" height="1920"></canvas><button type="button" id="close">닫기</button></dialog>
+<dialog id="big" aria-label="크게 보기"><canvas id="bigcv" width="1080" height="1920"></canvas><video id="bigv" controls playsinline loop hidden></video><button type="button" id="play">움직임 보기</button><button type="button" id="close">닫기</button></dialog>
 <script type="module">
 const $ = id => document.getElementById(id);
 const KEY = 'hanjan-reels', MAX = 8, FIELDS = ['title', 'tag', 'account', 'closing'];
@@ -112,13 +127,13 @@ const str = v => typeof v === 'string' ? v : '';
 // 저장된 값이 깨져 있어도 화면이 열리도록 모양을 맞춘다.
 function clean(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return null;
-  const s = { color: Object.hasOwn(COLORS, o.color) ? o.color : 'kraft' };
+  const s = { color: Object.hasOwn(COLORS, o.color) ? o.color : 'kraft', len: [7, 10, 15].includes(o.len) ? o.len : 0 };
   FIELDS.forEach(k => s[k] = str(o[k]));
   s.items = o.items.slice(0, MAX).map(r => [str(r?.[0]), str(r?.[1])]);
   return s;
 }
 function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
-let s = clean(window.claude?.hot?.data?.s) || load() || copy(SAMPLE);
+let s = clean(window.claude?.hot?.data?.s) || load() || clean(SAMPLE);
 let past = [], downloads = null, ready = false, notice = '', saving = false;
 window.claude?.hot?.snapshot?.(() => ({ s }));
 
@@ -127,6 +142,8 @@ const TF = px => `400 ${px}px "Black Han Sans", sans-serif`;
 const BF = (px, w = 700) => `${w} ${px}px "Gothic A1", sans-serif`;
 const PF = px => `700 ${px}px "Gaegu", "Gothic A1", sans-serif`;
 let g = null; // 지금 그리는 캔버스
+let MB = null, job = null, music = null; // job: 지금 만드는 작업, music: { name, pcm }
+const codec = { video: null, audio: null };
 
 // 띄어쓰기에서 줄을 바꾸고, 한 단어가 폭보다 길면 글자에서 바꾼다.
 function wrap(text, font, width) {
@@ -338,14 +355,44 @@ const cards = TEMPLATES.map(tp => {
   cv.width = W; cv.height = H; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', tp.name + ' 미리보기');
   h.textContent = tp.name; warn.className = 'warn';
   const card = { tp, cv, warn, ctx: cv.getContext('2d', { alpha: false }) };
-  card.save = btn('저장', tp.name + ' PNG 저장', true, () => save([card]));
-  row.append(btn('크게 보기', tp.name + ' 크게 보기', false, () => {
-    drawTemplate(tp, $('bigcv').getContext('2d', { alpha: false })); $('bigcv').setAttribute('role', 'img'); $('bigcv').setAttribute('aria-label', tp.name); $('big').showModal();
-  }), card.save);
+  card.save = btn('PNG 저장', tp.name + ' PNG 저장', true, () => save([card]));
+  card.mp4 = btn('MP4 만들기', tp.name + ' MP4 만들기', true, () => card.video ? saveVideos([card]) : make([card]), 'wide go');
+  row.append(btn('크게 보기', tp.name + ' 크게 보기', false, () => openBig(card)), card.save, card.mp4);
   el.append(cv, h, row, warn); $('cards').append(el); return card;
 });
 $('count').textContent = `템플릿 ${TEMPLATES.length}개로 만든 결과`;
+
+/* ---------- 움직임: 시간 t(초)에 항목 i가 나타난 정도를 돌려준다. 미리보기와 MP4가 함께 쓴다 ---------- */
+const seconds = () => s.len || Math.min(10, Math.max(7, 4.4 + filled().length * .7));
+function motion(t, dur) {
+  const n = filled().length, gap = n ? Math.min(.9, (dur * .62 - .6) / n) : 0;
+  return i => {
+    const at = .6 + i * gap, p = Math.min(1, Math.max(0, (t - at) / .45));
+    return 1 - (1 - p) ** 3;
+  };
+}
+let bigCard = null, raf = 0;
+function playBig() {
+  cancelAnimationFrame(raf);
+  const ctx = $('bigcv').getContext('2d', { alpha: false }), t0 = performance.now(), dur = seconds();
+  const tick = now => {
+    const t = Math.max(0, (now - t0) / 1000);
+    drawTemplate(bigCard.tp, ctx, motion(t, dur));
+    if (t < dur) raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function openBig(card) {
+  bigCard = card;
+  const v = $('bigv'), has = !!card.video;
+  v.hidden = !has; $('bigcv').hidden = $('play').hidden = has;
+  if (has) { v.src = card.url; v.setAttribute('aria-label', card.tp.name + ' 영상'); }
+  else { $('bigcv').setAttribute('role', 'img'); $('bigcv').setAttribute('aria-label', card.tp.name); drawTemplate(card.tp, $('bigcv').getContext('2d', { alpha: false })); }
+  $('big').showModal();
+}
+$('play').onclick = playBig;
 $('close').onclick = () => $('big').close();
+$('big').onclose = () => { cancelAnimationFrame(raf); $('bigv').pause(); $('bigv').removeAttribute('src'); $('bigv').load(); };
 function drawAll() { for (const c of cards) c.warn.textContent = drawTemplate(c.tp, c.ctx).join(' '); }
 async function render() {
   const mine = ++turn;
@@ -360,10 +407,18 @@ function status() {
   const off = ready && !downloads;
   $('msg').textContent = notice || (off ? '여기서는 저장할 수 없어요. PC 크롬의 claude.ai에서 열어주세요.' : '');
   $('msg').classList.toggle('warn', off);
-  $('all').disabled = saving || !downloads; cards.forEach(c => c.save.disabled = saving || !downloads);
+  const off2 = saving || !!job || !downloads, made = cards.every(c => c.video);
+  $('all').disabled = off2;
+  $('allmp4').disabled = job ? false : off2 || !codec.video;
+  $('allmp4').textContent = job ? '멈추기' : made ? 'MP4 전부 저장' : 'MP4 전부 만들기';
+  cards.forEach(c => {
+    c.save.disabled = off2; c.mp4.disabled = off2 || !codec.video;
+    c.mp4.textContent = c.video ? 'MP4 저장' : 'MP4 만들기';
+    c.mp4.setAttribute('aria-label', `${c.tp.name} ${c.mp4.textContent}`);
+  });
 }
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
-function changed() { notice = ''; keep(); render(); }
+function changed() { notice = ''; stale(); keep(); render(); }
 function step(fn) {
   past.push(copy(s)); if (past.length > 30) past.shift();
   fn(); fill(); changed();
@@ -389,6 +444,7 @@ function fill() {
       btn('삭제', `${i + 1}번 삭제`, false, () => step(() => s.items.splice(i, 1)), 'x'));
     li.append(n, f, c); return li;
   }));
+  $('len').value = s.len;
   $('add').disabled = s.items.length >= MAX;
   $('add').textContent = s.items.length >= MAX ? `항목은 ${MAX}개까지예요` : '항목 추가';
   $('undo').disabled = !past.length;
@@ -405,36 +461,127 @@ FIELDS.forEach(k => $(k).oninput = () => { s[k] = $(k).value; changed(); });
 $('form').onsubmit = e => e.preventDefault();
 $('add').onclick = () => { step(() => s.items.push(['', ''])); $(`item-${s.items.length - 1}-0`).focus(); };
 $('clear').onclick = () => { step(() => { s.title = s.closing = ''; s.items = Array.from({ length: 5 }, () => ['', '']); }); $('title').focus(); };
-$('sample').onclick = () => step(() => { const { account, color } = s; s = copy(SAMPLE); s.color = color; if (account.trim()) s.account = account; });
+$('sample').onclick = () => step(() => { const { account, color, len } = s; s = clean(SAMPLE); s.color = color; s.len = len; if (account.trim()) s.account = account; });
 $('undo').onclick = () => { s = past.pop(); fill(); changed(); };
 
 async function save(targets) {
-  saving = true; let done = 0;
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  saving = true;
   notice = '저장할 그림을 만들고 있어요.'; status();
   try {
     await fonts(); drawAll();
     // 저장하는 동안 글을 고쳐도 한 묶음의 내용이 섞이지 않도록 그림부터 모두 만든다.
     const files = await Promise.all(targets.map(async c => ({ name: c.tp.name, blob: await new Promise(r => c.cv.toBlob(r, 'image/png')) })));
-    for (const f of files) {
-      if (!f.blob) throw new Error('그림을 만들지 못했어요.');
-      notice = `${f.name} (${done + 1}/${files.length}): 확인 창이 뜨면 저장을 눌러주세요.`; status();
-      await downloads.save({ filename: `${f.name.replace(/\s/g, '')}-${stamp}.png`, data: f.blob }); done++;
-    }
-    notice = `${done}장 저장을 보냈어요. 다운로드 폴더를 확인해주세요.`;
-  } catch (e) {
-    const sent = done ? ` ${done}장은 이미 보냈어요.` : '';
-    notice = (e?.code === 'declined' ? '저장을 멈췄어요.' : `저장하지 못했어요. (${e?.code || e?.message || '알 수 없음'})`) + sent;
-  }
+    await send(files, 'png');
+  } catch (e) { notice = `저장하지 못했어요. (${e?.message || '알 수 없음'})`; }
   saving = false; status();
 }
+async function send(files, ext) {
+  const d = new Date(), p = n => String(n).padStart(2, '0'); let done = 0;
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  try {
+    for (const f of files) {
+      if (!f.blob) throw new Error('파일을 만들지 못했어요.');
+      notice = `${f.name} (${done + 1}/${files.length}): 확인 창이 뜨면 저장을 눌러주세요.`; status();
+      await downloads.save({ filename: `${f.name.replace(/\s/g, '')}-${stamp}.${ext}`, data: f.blob }); done++;
+    }
+    notice = `${done}개 저장을 보냈어요. 다운로드 폴더를 확인해주세요.`;
+  } catch (e) {
+    const sent = done ? ` ${done}개는 이미 보냈어요.` : '';
+    notice = (e?.code === 'declined' ? '저장을 멈췄어요.' : `저장하지 못했어요. (${e?.code || e?.message || '알 수 없음'})`) + sent;
+  }
+}
+
+/* ---------- MP4 ---------- */
+// 글·색·길이·음악이 바뀌면 이미 만든 영상은 옛 내용이므로 버리고, 만드는 중이면 멈춘다.
+function stale() {
+  if (job) job.stop = '내용이 바뀌어서 멈췄어요. 다시 만들어주세요.';
+  for (const c of cards) if (c.video) { URL.revokeObjectURL(c.url); c.video = c.url = null; }
+}
+// 화면이 멈추지 않도록 잠깐 양보한다. 다른 탭에 가 있어도 느려지지 않는다.
+const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+const num = (id, lo, hi, or) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or; };
+// 음악을 영상 길이에 맞춘다. 짧으면 반복하고 끝은 부드럽게 줄인다.
+async function mix(dur) {
+  const ctx = new OfflineAudioContext(2, Math.round(dur * 48000), 48000), src = ctx.createBufferSource(), gain = ctx.createGain();
+  const vol = num('vol', 5, 100, 80) / 100, from = num('from', 0, 36000, 0);
+  src.buffer = music.pcm; src.loop = true;
+  gain.gain.setValueAtTime(0, 0); gain.gain.linearRampToValueAtTime(vol, .05);
+  gain.gain.setValueAtTime(vol, dur - 1); gain.gain.linearRampToValueAtTime(0, dur);
+  src.connect(gain).connect(ctx.destination); src.start(0, from % music.pcm.duration);
+  return ctx.startRendering();
+}
+async function encode(card, mine, dur, pcm, label) {
+  const FPS = 30, total = Math.round(dur * FPS), cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { alpha: false });
+  const out = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
+  const vs = new MB.CanvasSource(cv, { codec: codec.video, bitrate: 8e6 });
+  out.addVideoTrack(vs, { frameRate: FPS });
+  const as = pcm && new MB.AudioBufferSource({ codec: codec.audio, bitrate: 192000 });
+  if (as) out.addAudioTrack(as);
+  try {
+    await out.start();
+    if (as) { await as.add(pcm); as.close(); }
+    for (let i = 0; i < total; i++) {
+      if (mine.stop) throw mine;
+      drawTemplate(card.tp, ctx, motion(i / FPS, dur));
+      await vs.add(i / FPS, 1 / FPS);
+      if (i % 6 === 0) { notice = `${label} 만드는 중 ${Math.round(i / total * 100)}%`; $('msg').textContent = notice; await breathe(); }
+    }
+    vs.close(); await out.finalize();
+  } catch (e) { try { await out.cancel(); } catch {} throw e; }
+  if (mine.stop) throw mine;
+  card.video = new Blob([out.target.buffer], { type: 'video/mp4' }); card.url = URL.createObjectURL(card.video);
+}
+async function make(targets) {
+  const mine = job = { stop: '' }, todo = targets.filter(c => !c.video);
+  notice = '영상을 준비하고 있어요.'; status();
+  try {
+    await fonts();
+    const dur = seconds(), pcm = music ? await mix(dur) : null;
+    for (const [i, c] of todo.entries()) { await encode(c, mine, dur, pcm, `${c.tp.name} (${i + 1}/${todo.length})`); status(); }
+    notice = `영상 ${todo.length}개를 만들었어요. 크게 보기로 확인하고 저장을 눌러주세요.`;
+  } catch (e) { notice = e === mine ? mine.stop : `영상을 만들지 못했어요. (${e?.message || '알 수 없음'})`; }
+  job = null; status();
+}
+async function saveVideos(targets) {
+  saving = true; await send(targets.map(c => ({ name: c.tp.name, blob: c.video })), 'mp4'); saving = false; status();
+}
+$('allmp4').onclick = () => job ? (job.stop = '만들기를 멈췄어요.') : cards.every(c => c.video) ? saveVideos(cards) : make(cards);
+$('len').onchange = () => { s.len = +$('len').value; changed(); };
+$('from').oninput = $('vol').oninput = () => { notice = ''; stale(); status(); };
+function soundInfo(msg, bad) {
+  $('sound').textContent = msg ?? (!music ? '' : `${music.name} · ${Math.round(music.pcm.duration)}초` + (codec.audio === 'aac' ? ' · 소리 형식 AAC' : ''));
+  const poor = music && codec.audio && codec.audio !== 'aac';
+  if (poor && !msg) $('sound').textContent += ' · 이 브라우저는 AAC를 못 만들어요. 인스타·아이폰에서 소리가 안 날 수 있어요.';
+  $('sound').classList.toggle('warn', !!(bad || poor)); $('musicbox').hidden = !music;
+}
+let pick = 0;
+$('music').onchange = async () => {
+  const f = $('music').files[0], mine = ++pick; if (!f) return;
+  music = null; notice = ''; stale(); soundInfo('음악을 읽고 있어요.'); status();
+  try {
+    if (!codec.audio) throw 0;
+    const pcm = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await f.arrayBuffer());
+    if (mine !== pick) return;
+    music = { name: f.name, pcm }; stale(); soundInfo();
+  } catch { if (mine === pick) { $('music').value = ''; soundInfo('이 음악은 읽지 못했어요. mp3나 wav로 다시 넣어주세요.', true); } }
+  status();
+};
+$('nomusic').onclick = () => { pick++; music = null; $('music').value = ''; notice = ''; stale(); soundInfo(); status(); };
 $('all').onclick = () => save(cards);
 
 fill(); render();
 (async () => {
   try { downloads = (await window.claude?.use('downloads')) || null; } catch { downloads = null; }
   ready = true; status();
+  try {
+    MB = await import('./vendor/mediabunny-1.66.8.min.js');
+    codec.audio = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 192000 });
+    codec.video = await MB.getFirstEncodableVideoCodec(['avc'], { width: W, height: H, bitrate: 8e6 });
+  } catch {}
+  if (!codec.video) soundInfo('이 브라우저에서는 영상을 만들 수 없어요. PC 크롬에서 열어주세요.', true);
+  status();
 })();
 </script>
 </body>
