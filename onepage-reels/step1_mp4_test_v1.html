@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<!-- 판: step1_mp4_test_v1 (2027-01-01) | 원페이지 릴스 1단계: 소리 있는 3초 MP4 저장 시험 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>한 잔 릴스 MP4 저장 시험</title>
+<meta name="claude:search" content="소리가 있는 3초짜리 세로 영상(MP4)을 브라우저에서 만들고 저장해보는 시험 페이지. 버튼으로 영상을 만들고, 미리 재생하고, PC에 저장한 뒤 결과를 복사한다. 크라프트지 색 바탕에 커피 코스터 그림이 있는 화면.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#d2a871;color:#2a1710;font:500 17px/1.6 "Gothic A1",sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:auto;padding:28px 20px 48px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px 48px;align-items:center}
+h1{font:400 42px/1.1 "Black Han Sans",sans-serif;margin:0 0 12px;word-break:keep-all}
+p{margin:0 0 16px;max-width:34em;word-break:keep-all}
+canvas,video{display:block;width:100%;aspect-ratio:9/16;border-radius:14px;background:#2a1710}
+ol{list-style:none;margin:24px 0 0;padding:0}
+li{padding:18px 0;border-top:2px solid #2a1710}
+h2{font-size:18px;line-height:1.4;margin:0 0 10px}
+button{font:700 17px/1.2 "Gothic A1",sans-serif;min-height:48px;padding:12px 22px;border:2px solid #2a1710;border-radius:10px;background:#2a1710;color:#fff;cursor:pointer}
+button:disabled{background:transparent;color:#2a1710;opacity:.6;cursor:not-allowed}
+button:focus-visible{outline:3px solid #b3201a;outline-offset:3px}
+progress{width:100%;height:12px;accent-color:#b3201a;margin-top:12px}
+.msg{margin:10px 0 0;font-weight:700}
+.bad{color:#8a120d}
+pre{margin:12px 0 0;padding:14px;background:#fff;border-radius:10px;font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+small{font-size:14px;display:block;margin-top:20px}
+[hidden]{display:none}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}.pic{max-width:250px;width:100%;margin:auto}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<main>
+<div class="pic">
+<canvas id="cv" width="1080" height="1920" role="img" aria-label="커피 코스터 위에 글 세 줄이 적힌 시험 영상 화면"></canvas>
+<video id="vid" controls playsinline hidden></video>
+</div>
+<div>
+<h1>3초 영상이 저장되는지 시험해요</h1>
+<p>글 세 줄이 한 줄씩 나타나고, 그때마다 ‘딩’ 소리가 나는 영상이에요. 만든 영상과 소리는 이 브라우저 안에서만 처리돼요.</p>
+<ol>
+<li><h2>영상 만들기</h2><button id="make">3초 영상 만들기</button><progress id="bar" max="1" value="0" aria-label="영상 만들기 진행률" hidden></progress><p class="msg" id="m1" role="status"></p></li>
+<li><h2>재생해서 소리 듣기, 그다음 저장</h2><button id="save" disabled>MP4 저장하기</button><p class="msg" id="m2" role="status">저장 기능을 확인하고 있어요.</p></li>
+<li><h2>결과를 도리에게 알려주기</h2><button id="copy" disabled>결과 복사하기</button><p class="msg" id="m3" role="status"></p><pre id="log">아직 만든 영상이 없어요.</pre></li>
+</ol>
+<small>step1_mp4_test_v1 · MP4 제작: Mediabunny 1.66.8 (MPL-2.0) · 글꼴: Black Han Sans, Gothic A1 (OFL)</small>
+</div>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const W = 1080, H = 1920, FPS = 30, DUR = 3, TIMES = [0.4, 1.1, 1.8];
+const LINES = ['한 줄씩 나타나고', '딩 소리가 나고', '저장까지 되면 성공'];
+const TITLE = ['한 잔 릴스', '저장 시험'];
+const cv = $('cv'), g = cv.getContext('2d', { alpha: false });
+const info = {};
+let blob = null, url = '', downloads = null, busy = false;
+
+const say = (id, text, bad = false) => { $(id).textContent = text; $(id).classList.toggle('bad', bad); };
+const note = (key, value) => {
+  info[key] = value;
+  $('log').textContent = Object.entries(info).map(([k, v]) => k + ': ' + v).join('\n');
+};
+const ease = x => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
+
+// 시간 t(초)의 화면을 그린다. 미리보기와 MP4가 같은 함수를 쓴다.
+function draw(t) {
+  g.globalAlpha = 1;
+  g.fillStyle = '#d2a871'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2a1710'; g.fillRect(0, 1560, W, 360);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(540, 900, 500, 0, 7); g.fill();
+  g.strokeStyle = '#2a1710'; g.lineWidth = 6; g.setLineDash([4, 20]); g.lineCap = 'round';
+  g.beginPath(); g.arc(540, 900, 466, 0, 7); g.stroke(); g.setLineDash([]);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#2a1710'; g.font = '400 128px "Black Han Sans", sans-serif';
+  TITLE.forEach((s, i) => g.fillText(s, 540, 630 + i * 140));
+  g.font = '700 58px "Gothic A1", sans-serif';
+  LINES.forEach((s, i) => {
+    const k = ease((t - TIMES[i]) / 0.35);
+    g.globalAlpha = k;
+    g.fillText(s, 540, 960 + i * 104 + (1 - k) * 40);
+  });
+  g.globalAlpha = 1;
+  // 컵과 김
+  g.fillStyle = '#b3201a'; g.beginPath(); g.roundRect(430, 1610, 200, 160, [8, 8, 76, 76]); g.fill();
+  g.strokeStyle = '#b3201a'; g.lineWidth = 24; g.beginPath(); g.arc(636, 1672, 42, -1.4, 1.5); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(380, 1786, 320, 18, 9); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 10;
+  for (let i = 0; i < 3; i++) {
+    g.beginPath();
+    for (let y = 0; y <= 90; y += 6) {
+      const x = 480 + i * 50 + Math.sin(y / 15 + t * 4 + i) * 9;
+      y ? g.lineTo(x, 1590 - y) : g.moveTo(x, 1590);
+    }
+    g.stroke();
+  }
+}
+
+// 직접 합성한 소리라서 음원 저작권 문제가 없다.
+async function sound() {
+  const ac = new OfflineAudioContext(2, 48000 * DUR, 48000);
+  TIMES.forEach((at, i) => [1, 2.01, 3.02].forEach((m, j) => {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.frequency.value = [523.25, 659.25, 783.99][i] * m;
+    v.gain.setValueAtTime(0, at);
+    v.gain.linearRampToValueAtTime([0.4, 0.14, 0.06][j], at + 0.01);
+    v.gain.exponentialRampToValueAtTime(0.0008, at + 1.15);
+    o.connect(v).connect(ac.destination); o.start(at); o.stop(at + 1.2);
+  }));
+  return ac.startRendering();
+}
+
+const within = (promise, ms) => Promise.race([promise, new Promise(r => setTimeout(r, ms))]);
+const fonts = within(Promise.all([
+  document.fonts.load('400 128px "Black Han Sans"', TITLE.join('')),
+  document.fonts.load('700 58px "Gothic A1"', LINES.join(''))
+]).catch(() => {}), 6000).then(() => { if (!busy && !blob) draw(DUR); });
+
+async function make() {
+  busy = true; $('make').disabled = $('save').disabled = true;
+  $('vid').pause(); $('vid').hidden = true; cv.hidden = false;
+  $('bar').hidden = false; $('bar').value = 0; blob = null;
+  for (const k in info) if (k !== '저장 기능') delete info[k];
+  note('판', 'step1_mp4_test_v1');
+  note('브라우저', navigator.userAgent);
+  say('m1', '만드는 중이에요.');
+  let out = null, step = '라이브러리 불러오기';
+  try {
+    await fonts;
+    const MB = await import('./vendor/mediabunny-1.66.8.min.js');
+    step = '지원 형식 확인';
+    if (!('VideoEncoder' in window) || !('AudioEncoder' in window)) throw new Error('이 브라우저에는 영상 변환 기능이 없어요. PC 크롬에서 열어주세요.');
+    const vb = 8e6, ab = 192000;
+    const vc = await MB.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: W, height: H, bitrate: vb });
+    const au = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: ab });
+    note('영상 형식', vc || '지원 안 됨'); note('소리 형식', au || '지원 안 됨');
+    if (!vc || !au) throw new Error('이 브라우저가 지원하는 변환 형식이 없어요.');
+    step = '소리 만들기';
+    const pcm = await sound();
+    step = '영상 변환';
+    const start = performance.now();
+    out = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
+    const vs = new MB.CanvasSource(cv, { codec: vc, bitrate: vb });
+    const as = new MB.AudioBufferSource({ codec: au, bitrate: ab });
+    out.addVideoTrack(vs, { frameRate: FPS }); out.addAudioTrack(as);
+    await out.start();
+    await as.add(pcm); as.close();
+    for (let i = 0; i < FPS * DUR; i++) {
+      draw(i / FPS);
+      await vs.add(i / FPS, 1 / FPS);
+      if (i % 5 === 0) { $('bar').value = i / (FPS * DUR); await new Promise(r => setTimeout(r)); }
+    }
+    vs.close();
+    step = '파일 묶기';
+    await out.finalize();
+    blob = new Blob([out.target.buffer], { type: 'video/mp4' });
+    $('bar').value = 1;
+    note('걸린 시간', ((performance.now() - start) / 1000).toFixed(1) + '초');
+    note('파일 크기', (blob.size / 1048576).toFixed(2) + 'MB');
+    step = '미리 재생 준비';
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(blob);
+    const v = $('vid');
+    const played = new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('만든 영상을 이 브라우저가 읽지 못했어요.')); });
+    v.src = url;
+    await Promise.race([played, new Promise((_, no) => setTimeout(() => no(new Error('만든 영상을 읽는 데 10초가 넘게 걸렸어요.')), 10000))]);
+    note('영상 정보', v.videoWidth + '×' + v.videoHeight + ', ' + v.duration.toFixed(2) + '초');
+    cv.hidden = true; v.hidden = false;
+    const insta = vc === 'avc' && au === 'aac';
+    note('만들기', insta ? '성공' : '성공 (호환성 낮은 형식)');
+    say('m1', insta ? '다 만들었어요. 영상의 재생 버튼을 눌러 소리를 들어보세요.' : '만들었지만 다른 기기나 앱에서 안 열릴 수 있는 형식이에요. 결과를 복사해서 알려주세요.', !insta);
+  } catch (e) {
+    if (out && (out.state === 'started' || out.state === 'pending')) await out.cancel().catch(() => {});
+    note('만들기', '실패 (' + step + '): ' + (e?.message || e));
+    say('m1', '실패했어요. ' + (e?.message || e), true);
+  }
+  busy = false; $('make').disabled = false; $('make').textContent = '다시 만들기'; $('copy').disabled = false;
+  $('save').disabled = !(blob && downloads);
+}
+
+$('make').onclick = make;
+$('save').onclick = async () => {
+  if (!blob || !downloads) return;
+  $('save').disabled = true;
+  say('m2', '확인 창이 뜨면 저장을 눌러주세요.');
+  try {
+    await downloads.save({ filename: 'hanjan-reels-test-v1.mp4', data: blob });
+    note('저장', '브라우저로 전달됨');
+    say('m2', '저장을 보냈어요. 다운로드 폴더에서 파일을 열어 소리까지 나오는지 확인해주세요.');
+  } catch (e) {
+    note('저장', '실패 (' + (e?.code || '알 수 없음') + '): ' + (e?.message || e));
+    say('m2', e?.code === 'declined' ? '저장을 취소했어요. 다시 누르면 저장할 수 있어요.' : '저장하지 못했어요. 결과를 복사해서 알려주세요.', e?.code !== 'declined');
+  }
+  $('save').disabled = busy || !blob;
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('log').textContent); say('m3', '복사했어요. 채팅에 붙여넣어 주세요.'); }
+  catch { say('m3', '자동 복사가 막혔어요. 아래 글을 드래그해서 복사해주세요.', true); }
+};
+
+draw(DUR);
+(async () => {
+  try { downloads = (await window.claude?.use('downloads')) || null; } catch { downloads = null; }
+  note('저장 기능', downloads ? '사용 가능' : '사용 불가');
+  say('m2', downloads ? '영상을 만들면 저장할 수 있어요.' : '이 화면에서는 저장 기능을 쓸 수 없어요. PC 크롬의 claude.ai에서 열어주세요.', !downloads);
+  $('save').disabled = busy || !(blob && downloads);
+})();
+</script>
+</body>
+</html>
