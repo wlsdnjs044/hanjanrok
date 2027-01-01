@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<!-- 판: hanjan_reels_v1 (2027-01-01) | 2단계: 글 편집 + 디자인 1종(원두 라벨) + 미리보기 + PNG 저장 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>한 잔 릴스</title>
+<meta name="claude:search" content="목록형 글을 세로 릴스 화면 한 장으로 만드는 편집기. 제목, 항목, 마무리 문구를 고치면 커피 원두 봉투 라벨 모양의 미리보기가 바로 바뀌고 1080×1920 PNG로 저장한다. 릴스 메이커, 원페이지 릴스, 카드뉴스 만들기.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:#2a1710;font:500 16px/1.55 "Gothic A1",sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);min-height:100vh}
+.stage{background:#2a1710;color:#fff;padding:24px}
+.in{position:sticky;top:24px;max-width:min(400px,calc((100vh - 150px)*.5625));margin:auto}
+canvas{display:block;width:100%;aspect-ratio:9/16;border-radius:12px;background:#d2a871}
+.in button{width:100%;margin-top:14px;background:#fff;color:#2a1710;border-color:#fff}
+.msg{margin:10px 0 0;font-weight:700;min-height:1.5em;word-break:keep-all}
+form{padding:28px clamp(16px,4vw,48px) 56px;max-width:760px}
+h1{font:400 38px/1.05 "Black Han Sans",sans-serif;margin:0 0 20px}
+h2{font-size:18px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:28px 0 10px}
+.bar div{display:flex;flex-wrap:wrap;gap:8px}
+label{display:block;font-weight:700;font-size:15px}
+input,textarea{display:block;width:100%;font:500 16px/1.45 "Gothic A1",sans-serif;color:#2a1710;background:#fff;border:2px solid #b39a8a;border-radius:8px;padding:10px 12px;min-height:46px;margin-top:4px}
+textarea{resize:vertical;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+button{font:700 16px/1.2 "Gothic A1",sans-serif;min-height:44px;padding:10px 16px;border:2px solid #2a1710;border-radius:8px;background:#fff;color:#2a1710;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+:is(button,input,textarea,.sw input):focus-visible{outline:3px solid #b3201a;outline-offset:2px}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}
+.sw label{position:relative;cursor:pointer;text-align:center}
+.sw input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+.sw i{display:block;height:52px;border-radius:8px;border:2px solid #b39a8a;margin-bottom:4px}
+.sw input:checked+i{box-shadow:0 0 0 3px #fff,0 0 0 6px #2a1710}
+.sw input:focus-visible+i{outline:3px solid #b3201a;outline-offset:7px}
+#items{list-style:none;margin:0;padding:0}
+#items li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:2px solid #e3d6cb}
+#items b{font:400 28px/1 "Black Han Sans",sans-serif;color:#b3201a}
+#items .f{display:grid;gap:2px}
+#items .f input:first-child{font-weight:700}
+#items .c{display:grid;grid-template-columns:44px 44px;gap:6px}
+#items .c button{padding:0}
+#items .c .x{grid-column:span 2}
+.warn{color:#a3160f}
+.stage .warn{color:#ffc2b5}
+small{display:block;font-size:13px;margin-top:28px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.stage{padding:16px}.in{position:static;max-width:270px}#items .c{grid-template-columns:44px}#items .c .x{grid-column:auto}}
+</style>
+</head>
+<body>
+<main>
+<section class="stage" aria-label="미리보기">
+<div class="in">
+<canvas id="cv" width="1080" height="1920" role="img" aria-label="릴스 화면 미리보기"></canvas>
+<button id="png" type="button" disabled>PNG 저장하기</button>
+<p class="msg" id="msg" role="status"></p>
+</div>
+</section>
+<form id="form" autocomplete="off">
+<h1>한 잔 릴스</h1>
+<label>제목 (두 줄까지)<textarea id="title" rows="2"></textarea></label>
+<div class="two">
+<label>작은 이름표<input id="tag"></label>
+<label>계정 이름<input id="account" placeholder="@아이디"></label>
+</div>
+<div class="bar"><h2>항목</h2><div><button type="button" id="undo" disabled>되돌리기</button><button type="button" id="clear">새로 쓰기</button><button type="button" id="sample">예시 넣기</button></div></div>
+<ol id="items"></ol>
+<button type="button" id="add">항목 추가</button>
+<div class="bar"><h2>마무리</h2></div>
+<label>마지막 한 줄<input id="closing"></label>
+<div class="bar"><h2>원두 봉투 색</h2></div>
+<fieldset class="sw" id="colors" aria-label="원두 봉투 색"></fieldset>
+<small>쓰던 글은 이 브라우저에 자동으로 저장돼요. 공단 업무 자료와 개인정보는 넣지 마세요.<br>hanjan_reels_v1 · 글꼴: Black Han Sans, Gothic A1 (OFL)</small>
+</form>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const KEY = 'hanjan-reels', MAX = 8, FIELDS = ['title', 'tag', 'account', 'closing'];
+const W = 1080, H = 1920;
+const COLORS = {
+  kraft: { name: '크라프트', bag: '#d2a871', dark: '#b98c54', main: '#b3201a', tint: '#f6e6d3' },
+  roast: { name: '다크로스트', bag: '#4a2c20', dark: '#331c13', main: '#0f6664', tint: '#dcecea' },
+  milk: { name: '우유', bag: '#bcd3ee', dark: '#98b6da', main: '#1b489b', tint: '#e4edf9' },
+  matcha: { name: '말차', bag: '#9db467', dark: '#7f9749', main: '#2e4a24', tint: '#e8f0d8' }
+};
+const INK = '#2a1710';
+const SAMPLE = {
+  title: '집 라떼가\n싱거운 이유', tag: '홈카페 노트', account: '@내계정', closing: '다음 라떼 전에 꺼내 보게 저장!', color: 'kraft',
+  items: [
+    ['우유가 너무 많아요', '에스프레소 30ml에 우유 150ml부터 시작'],
+    ['원두를 굵게 갈았어요', '분쇄도를 한 단계만 더 곱게'],
+    ['추출이 너무 빨라요', '25~30초를 기준으로 맞춰보기'],
+    ['우유가 너무 뜨거워요', '60~65도에서 멈추면 단맛이 살아요'],
+    ['잔이 차가워요', '뜨거운 물로 잔을 먼저 데우기']
+  ]
+};
+const copy = o => JSON.parse(JSON.stringify(o));
+const str = v => typeof v === 'string' ? v : '';
+// 저장된 값이 깨져 있어도 화면이 열리도록 모양을 맞춘다.
+function clean(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return null;
+  const s = { color: Object.hasOwn(COLORS, o.color) ? o.color : 'kraft' };
+  FIELDS.forEach(k => s[k] = str(o[k]));
+  s.items = o.items.slice(0, MAX).map(r => [str(r?.[0]), str(r?.[1])]);
+  return s;
+}
+function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
+let s = clean(window.claude?.hot?.data?.s) || load() || copy(SAMPLE);
+let past = [], downloads = null, ready = false, problems = [], notice = '', saving = false;
+window.claude?.hot?.snapshot?.(() => ({ s }));
+
+/* ---------- 그리기: 미리보기와 저장이 같은 함수를 쓴다 ---------- */
+const TF = px => `400 ${px}px "Black Han Sans", sans-serif`;
+const BF = (px, w = 700) => `${w} ${px}px "Gothic A1", sans-serif`;
+const g = $('cv').getContext('2d', { alpha: false });
+
+// 띄어쓰기에서 줄을 바꾸고, 한 단어가 폭보다 길면 글자에서 바꾼다.
+function wrap(text, font, width) {
+  g.font = font;
+  const out = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.trim().split(/\s+/)) {
+      const next = line ? line + ' ' + word : word;
+      if (g.measureText(next).width <= width) { line = next; continue; }
+      if (line) out.push(line);
+      line = '';
+      for (const ch of word) {
+        if (line && g.measureText(line + ch).width > width) { out.push(line); line = ''; }
+        line += ch;
+      }
+    }
+    if (line) out.push(line);
+  }
+  return out;
+}
+// 글자 크기를 줄여가며 max줄 안에 넣는다.
+function fit(text, font, width, from, to, max) {
+  for (let px = from; ; px -= 2) {
+    const lines = wrap(text, font(px), width);
+    if (lines.length <= max || px <= to) return { px, lines: lines.slice(0, max), ok: lines.length <= max };
+  }
+}
+function bean(x, y, r, angle, fill, line) {
+  g.save(); g.translate(x, y); g.rotate(angle);
+  g.fillStyle = fill; g.beginPath(); g.ellipse(0, 0, r, r * .68, 0, 0, 7); g.fill();
+  g.strokeStyle = line; g.lineWidth = r * .1; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-r * .82, 0); g.bezierCurveTo(-r * .3, -r * .36, r * .3, r * .36, r * .82, 0); g.stroke();
+  g.restore();
+}
+function text(t, x, y, font, color, align = 'left') {
+  g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y);
+}
+
+function drawLabel() {
+  const c = COLORS[s.color], bad = [];
+  const X = 70, Y = 190, LW = 940, BOT = 1580, PX = 132, PW = 816;
+  // 봉투
+  g.fillStyle = c.bag; g.fillRect(0, 0, W, H);
+  g.fillStyle = c.dark;
+  g.fillRect(0, 0, 26, H); g.fillRect(W - 26, 0, 26, H);
+  g.fillRect(0, 0, W, 118);
+  g.strokeStyle = c.bag; g.lineWidth = 5;
+  for (let y = 24; y < 110; y += 20) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  bean(300, 1752, 92, -.5, c.dark, c.bag); bean(470, 1800, 74, .5, c.dark, c.bag); bean(160, 1846, 66, .9, c.dark, c.bag);
+  g.strokeStyle = c.dark; g.lineWidth = 10; g.beginPath(); g.arc(850, 1760, 62, 0, 7); g.stroke();
+  g.fillStyle = c.dark; [[-22, -14], [22, -14], [0, 24]].forEach(([x, y]) => { g.beginPath(); g.arc(850 + x, 1760 + y, 9, 0, 7); g.fill(); });
+
+  // 라벨
+  const r = 34, title = fit(s.title, TF, PW, 132, 60, 2);
+  if (!title.ok) bad.push('제목이 두 줄을 넘어요. 조금 줄여주세요.');
+  const meta = s.tag.trim() || s.account.trim(), metaH = meta ? 84 : 0;
+  const headH = 52 + metaH + title.lines.length * title.px * 1.14 + 44;
+  g.save();
+  g.beginPath(); g.roundRect(X, Y, LW, BOT - Y, r); g.fillStyle = '#fff'; g.fill(); g.clip();
+  g.fillStyle = c.main; g.fillRect(X, Y, LW, headH);
+  const closing = s.closing.trim() ? fit(s.closing, BF, PW, 46, 32, 2) : null;
+  const footH = closing ? closing.lines.length * closing.px * 1.3 + 56 : 0;
+  if (closing && !closing.ok) bad.push('마지막 한 줄이 너무 길어요.');
+  g.fillStyle = c.tint; g.fillRect(X, BOT - footH, LW, footH);
+  g.restore();
+
+  let y = Y + 52;
+  if (meta) {
+    const both = s.tag.trim() && s.account.trim(), half = both ? 392 : PW;
+    for (const [v, x, a] of [[s.tag, PX, 'left'], [s.account, both ? PX + PW : PX, both ? 'right' : 'left']]) if (v.trim()) {
+      const f = fit(v, BF, half, 36, 22, 1);
+      if (!f.ok) bad.push((v === s.tag ? '이름표' : '계정 이름') + '가 너무 길어요.');
+      text(f.lines[0], x, y + 20, BF(f.px), '#fff', a);
+    }
+    g.fillStyle = '#fff'; g.fillRect(PX, y + 54, PW, 3);
+    y += metaH;
+  }
+  title.lines.forEach((l, i) => text(l, PX, y + (i + .5) * title.px * 1.14, TF(title.px), '#fff'));
+
+  // 항목: 모두 들어갈 때까지 글자를 함께 줄인다.
+  const rows = s.items.filter(r => r[0].trim() || r[1].trim());
+  const top = Y + headH, room = BOT - footH - top - 36, TX = PX + 104, TW = PW - 104;
+  let k = 1.35, list, need;
+  for (; ; k -= .02) {
+    const a = 54 * k, b = 38 * k;
+    list = rows.map(([h, d]) => {
+      const hl = h.trim() ? wrap(h, BF(a), TW) : [], dl = d.trim() ? wrap(d, BF(b, 500), TW) : [];
+      return { hl, dl, h: hl.length * a * 1.25 + dl.length * b * 1.35 };
+    });
+    need = list.reduce((n, r) => n + r.h + 28, 0);
+    if (need <= room || k <= .66) break;
+  }
+  if (need > room) bad.push('항목 글이 많아서 다 안 들어가요. 글이나 항목 수를 줄여주세요.');
+  const gap = rows.length ? Math.min(130, Math.max(28, (room - need) / rows.length + 28)) : 0;
+  y = top + 18 + Math.max(0, (room - need - (gap - 28) * rows.length) / 2);
+  g.save(); g.beginPath(); g.rect(X, top, LW, BOT - footH - top); g.clip();
+  list.forEach((r, i) => {
+    if (i) { g.fillStyle = c.tint; g.fillRect(PX, y - 2, PW, 4); }
+    let ty = y + gap / 2;
+    text(String(i + 1), PX + 34, ty + r.h / 2, TF(84 * Math.min(1.1, Math.max(k, .8))), c.main, 'center');
+    for (const l of r.hl) { text(l, TX, ty + 54 * k * .625, BF(54 * k), INK); ty += 54 * k * 1.25; }
+    for (const l of r.dl) { text(l, TX, ty + 38 * k * .675, BF(38 * k, 500), INK); ty += 38 * k * 1.35; }
+    y += r.h + gap;
+  });
+  g.restore();
+  closing?.lines.forEach((l, i) => text(l, W / 2, BOT - footH + 28 + (i + .5) * closing.px * 1.3, BF(closing.px), INK, 'center'));
+  return bad;
+}
+
+/* ---------- 화면 ---------- */
+let turn = 0;
+const allText = () => [s.title, s.tag, s.account, s.closing, ...s.items.flat(), '0123456789'].join('');
+const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+async function render() {
+  const mine = ++turn;
+  problems = drawLabel(); status();
+  // 새로 쓴 글자의 글꼴을 받은 뒤 한 번 더 그린다.
+  await wait(Promise.all([TF(80), BF(40), BF(40, 500)].map(f => document.fonts.load(f, allText()))).catch(() => {}), 6000);
+  if (mine === turn) { problems = drawLabel(); status(); }
+}
+function status() {
+  const t = problems.join(' ') || notice || (ready && !downloads ? '여기서는 저장할 수 없어요. PC 크롬의 claude.ai에서 열어주세요.' : '');
+  $('msg').textContent = t; $('msg').classList.toggle('warn', !!problems.length || (ready && !downloads));
+  $('png').disabled = saving || !downloads;
+}
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
+function changed() { notice = ''; keep(); render(); }
+function step(fn) {
+  past.push(copy(s)); if (past.length > 30) past.shift();
+  fn(); fill(); changed();
+}
+function btn(label, name, off, fn, cls = '') {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label; b.disabled = off; b.onclick = fn; b.className = cls;
+  b.setAttribute('aria-label', name); return b;
+}
+function fill() {
+  FIELDS.forEach(k => $(k).value = s[k]);
+  $('items').replaceChildren(...s.items.map((row, i) => {
+    const li = document.createElement('li'), n = document.createElement('b'), f = document.createElement('div'), c = document.createElement('div');
+    n.textContent = i + 1; f.className = 'f'; c.className = 'c';
+    ['항목 제목', '설명 (비워도 돼요)'].forEach((ph, j) => {
+      const e = document.createElement('input');
+      e.id = `item-${i}-${j}`; e.value = row[j]; e.placeholder = ph; e.setAttribute('aria-label', `${i + 1}번 ${j ? '설명' : '제목'}`);
+      e.oninput = () => { row[j] = e.value; changed(); };
+      f.append(e);
+    });
+    const move = d => step(() => s.items.splice(i + d, 0, s.items.splice(i, 1)[0]));
+    c.append(btn('↑', `${i + 1}번 위로`, !i, () => move(-1)), btn('↓', `${i + 1}번 아래로`, i === s.items.length - 1, () => move(1)),
+      btn('삭제', `${i + 1}번 삭제`, false, () => step(() => s.items.splice(i, 1)), 'x'));
+    li.append(n, f, c); return li;
+  }));
+  $('add').disabled = s.items.length >= MAX;
+  $('add').textContent = s.items.length >= MAX ? `항목은 ${MAX}개까지예요` : '항목 추가';
+  $('undo').disabled = !past.length;
+  document.querySelectorAll('#colors input').forEach(e => e.checked = e.value === s.color);
+}
+for (const [k, c] of Object.entries(COLORS)) {
+  const l = document.createElement('label'), e = document.createElement('input'), i = document.createElement('i');
+  e.type = 'radio'; e.name = 'color'; e.value = k; e.id = 'color-' + k;
+  e.onchange = () => { s.color = k; changed(); };
+  i.style.background = `linear-gradient(90deg, ${c.bag} 60%, ${c.main} 60%)`;
+  l.append(e, i, c.name); $('colors').append(l);
+}
+FIELDS.forEach(k => $(k).oninput = () => { s[k] = $(k).value; changed(); });
+$('form').onsubmit = e => e.preventDefault();
+$('add').onclick = () => { step(() => s.items.push(['', ''])); $(`item-${s.items.length - 1}-0`).focus(); };
+$('clear').onclick = () => { step(() => { s.title = s.closing = ''; s.items = Array.from({ length: 5 }, () => ['', '']); }); $('title').focus(); };
+$('sample').onclick = () => step(() => { const { account, color } = s; s = copy(SAMPLE); s.color = color; if (account.trim()) s.account = account; });
+$('undo').onclick = () => { s = past.pop(); fill(); changed(); };
+
+$('png').onclick = async () => {
+  saving = true; notice = '저장할 그림을 만들고 있어요.'; status();
+  try {
+    await render();
+    const blob = await new Promise(r => $('cv').toBlob(r, 'image/png'));
+    if (!blob) throw new Error('그림을 만들지 못했어요.');
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    notice = '확인 창이 뜨면 저장을 눌러주세요.'; status();
+    await downloads.save({ filename: `hanjan-reels-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`, data: blob });
+    notice = '저장을 보냈어요. 다운로드 폴더를 확인해주세요.';
+  } catch (e) {
+    notice = e?.code === 'declined' ? '저장을 취소했어요.' : `저장하지 못했어요. (${e?.code || e?.message || '알 수 없음'})`;
+  }
+  saving = false; status();
+};
+
+fill(); render();
+(async () => {
+  try { downloads = (await window.claude?.use('downloads')) || null; } catch { downloads = null; }
+  ready = true; status();
+})();
+</script>
+</body>
+</html>
